@@ -1,3 +1,4 @@
+import { SiteNav } from "./site-nav";
 import { PipelineStatusPanel } from "./pipeline-status";
 import { AgentStackAdvisor } from "./agent-stack-advisor";
 import { InternalPilotWorkspace } from "./internal-pilot-workspace";
@@ -148,16 +149,7 @@ export default function Home() {
             <small>Signal operating system</small>
           </span>
         </a>
-        <nav aria-label="Primary navigation">
-          <a href="#topics">Topics</a>
-          <a href="#decision">Decision engine</a>
-          <a href="#workspace">Pilot workspace</a>
-          <a href="#advisor">Stack advisor</a>
-          <a href="#architecture">Architecture</a>
-          <a href="#serving">Serving</a>
-          <a href="#status">Live status</a>
-          <a href="#readiness">Readiness</a>
-        </nav>
+        <SiteNav />
         <a className="nav-cta" href={githubUrl} target="_blank" rel="noreferrer">
           View the source <span aria-hidden="true">↗</span>
         </a>
