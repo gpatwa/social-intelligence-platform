@@ -72,9 +72,9 @@ script was only checked in dry-run mode; the real run is untested.
    token needs Workers Routes: Edit) and also at `https://social-intelligence-landing.<subdomain>.workers.dev`.
    Set `SITE_URL` to it for later runs.
 
-## Daily data refresh
+## Data refresh (twice a week)
 
-The workflow also runs every day at 13:20 UTC. Its build job first runs
+The workflow also runs every Monday and Thursday at 13:20 UTC. Its build job first runs
 `platform/scripts/export_site_snapshot.py`, which queries Databricks (30-day
 YouTube and X counts per pilot topic, GitHub releases, and the newest evidence
 links) and writes `app/data/site-snapshot.json`. The site is then built, tested

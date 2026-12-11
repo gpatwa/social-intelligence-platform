@@ -1,6 +1,6 @@
 // An early read of which topics the collected conversation is about, by channel.
 // It is NOT a ranking. The numbers live in `site-snapshot.json`, which is
-// generated daily by `platform/scripts/export_site_snapshot.py` via the site
+// generated twice a week (Mon, Thu) by `platform/scripts/export_site_snapshot.py` via the site
 // deploy workflow (the copy in git is only the last committed fallback). They come from:
 //   - Databricks dev `silver_social_posts`, topics assigned by the pilot-topics-v1
 //     keyword rules (not reviewed by a person), non-demo rows only, last 30 days,

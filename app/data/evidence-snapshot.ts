@@ -1,5 +1,5 @@
 // A dated sample of real evidence. The data lives in `site-snapshot.json`, which is
-// generated daily by `platform/scripts/export_site_snapshot.py` via the site deploy
+// generated twice a week (Mon, Thu) by `platform/scripts/export_site_snapshot.py` via the site deploy
 // workflow (the copy in git is only the last committed fallback). Evidence is the
 // newest YouTube videos matched by both a topic rule and a named technology (X posts
 // are counted but not used as evidence). It is picked automatically, so an item can

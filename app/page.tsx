@@ -242,7 +242,7 @@ export default function Home() {
           <div className="console-footer evidence-footer">
             <p>{evidenceSnapshot.measurement}</p>
             <p>
-              Picked automatically from {evidenceSnapshot.source}. Refreshed daily; the
+              Picked automatically from {evidenceSnapshot.source}. Refreshed twice a week; the
               live status panel below updates more often.
             </p>
           </div>
