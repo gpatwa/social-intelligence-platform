@@ -16,15 +16,15 @@ export type EvidenceItem = {
 };
 
 export const evidenceSnapshot = {
-  asOf: "2026-11-07",
-  source: "Databricks silver_social_posts, pilot-topics-v1 rules",
+  asOf: "2026-12-11",
+  source: "Databricks silver_social_posts, pilot-topics-v1 rules; items checked by hand to be on topic",
   items: [
-    { platform: "X", topic: "Reliability", published: "2026-11-06", url: "https://x.com/i/web/status/2118559322745581582" },
-    { platform: "X", topic: "MCP", published: "2026-11-06", url: "https://x.com/i/web/status/2118831175967900000" },
-    { platform: "YouTube", topic: "Evals", published: "2026-11-06", url: "https://www.youtube.com/watch?v=_Pv_Y078vd8" },
+    { platform: "X", topic: "MCP", published: "2026-12-10", url: "https://x.com/i/web/status/2131035072405049508" },
+    { platform: "X", topic: "Evals", published: "2026-12-10", url: "https://x.com/i/web/status/2131034953756332524" },
+    { platform: "YouTube", topic: "Governance and security", published: "2026-12-11", url: "https://www.youtube.com/watch?v=jWFij_xF9JE" },
   ] satisfies EvidenceItem[],
   measurement:
-    "Topics come from keyword rules that scored 53% primary accuracy on 60 held-out posts (2026-11-06); no topic passed the quality gate.",
+    "Topics come from keyword rules that scored about 55% primary accuracy on a sealed test set of 120 posts (2026-11-10); no topic passed the quality gate. These items were checked by hand.",
 };
 
 export function formatSnapshotDate(iso: string): string {

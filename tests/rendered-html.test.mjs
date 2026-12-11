@@ -60,25 +60,28 @@ test("server-renders the Social Intelligence landing page", async () => {
   // The hero shows real, dated evidence and says what has not happened yet.
   assert.match(html, /Recent evidence, grouped by pilot topic\./);
   assert.match(html, /Static snapshot/);
-  assert.match(html, /7 Nov 2026/);
+  assert.match(html, /11 Dec 2026/);
   assert.match(html, /none approved yet/);
   assert.match(html, /first review pending/);
-  assert.match(html, /53% primary accuracy on 60 held-out posts/);
-  assert.match(html, /https:\/\/x\.com\/i\/web\/status\/2118559322745581582/);
-  assert.match(html, /https:\/\/www\.youtube\.com\/watch\?v=_Pv_Y078vd8/);
+  assert.match(html, /about 55% primary accuracy on a sealed test set of 120 posts/);
+  assert.match(html, /https:\/\/x\.com\/i\/web\/status\/2131035072405049508/);
+  assert.match(html, /https:\/\/www\.youtube\.com\/watch\?v=jWFij_xF9JE/);
   assert.match(html, /Staging pilot/);
   // Sample workspace items carry no scores, and the status panel says what it covers.
   assert.match(html, /Illustrative examples from the pilot brief, not scored\./);
   assert.doesNotMatch(html, /<span>(91|86|82|84)<\/span>/);
   assert.match(html, /Only the YouTube collector reports here today\./);
   assert.doesNotMatch(html, /Telemetry connection pending/);
-  // Early read per topic and channel: labelled as a static, model-labelled sample.
+  // Early read per topic and channel: labelled as a static, rule-labelled snapshot.
   assert.match(html, /Which topics to listen to first\./);
-  assert.match(html, /14 of 27 videos were about governance and security or about reliability/);
-  assert.match(html, /10 of 27 videos/);
+  assert.match(html, /147 of 264 YouTube videos \(56%\) matched governance and security or reliability/);
+  assert.match(html, /95 of 264 videos/);
+  assert.match(html, /28 of 111 posts/);
+  assert.doesNotMatch(html, /Topic labels pending/);
+  assert.doesNotMatch(html, /2118559322745581582/);
   assert.match(html, /Not collected/);
   assert.match(html, /not a ranking/i);
-  assert.match(html, /labelled by a model from video titles/);
+  assert.match(html, /keyword rules/);
   assert.match(html, /Pipeline status, without the guesswork/);
   assert.match(html, /Databricks · gold_connector_operations/);
   assert.match(html, /Google quota/);
