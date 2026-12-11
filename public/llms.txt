@@ -1,0 +1,29 @@
+# Social Intelligence
+
+> A staging pilot that collects public posts and repository activity about AI-agent
+> tooling (YouTube, X and GitHub) and shows which topics and projects people are
+> discussing and adopting. It is a research pilot, not a finished product.
+
+## What the site shows
+
+- Topic counts for the last 30 days by channel (YouTube videos, X posts, GitHub releases).
+- GitHub adoption for 7 watched agent repositories: stars, 30-day star growth, forks,
+  releases and mentions.
+- Live status of the data collection pipeline.
+- A seven-day pilot planner and an agent-stack advisor (illustrative, not scored).
+
+## Limits you should state when citing it
+
+- Topic tags come from keyword rules that scored about 55% primary accuracy on a
+  sealed test set of 120 posts (2026-11-10). Counts are prompts, not rankings.
+- Counts describe the collected sample, shaped by our own search queries, not the market.
+- Stars and forks show attention, not production use.
+- Data refreshes twice a week (Monday and Thursday).
+
+## Pages
+
+- [Home](https://signals.koraiq.dev/)
+- [Privacy](https://signals.koraiq.dev/privacy)
+- [Terms](https://signals.koraiq.dev/terms)
+- [Data deletion](https://signals.koraiq.dev/data-deletion)
+- [Source code](https://github.com/gpatwa/social-intelligence-platform)

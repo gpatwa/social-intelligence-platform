@@ -242,3 +242,30 @@ test("primary navigation follows page order and has a menu button", async () => 
   }
   assert.match(html, /<button[^>]*class="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav-links"/);
 });
+
+test("is discoverable on the canonical host and hidden on any other host", async () => {
+  const html = await (await render()).text();
+  // The test host is not the canonical one, so it must not be indexed.
+  assert.match(html, /<meta name="robots" content="noindex, nofollow"\/>/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/signals\.koraiq\.dev\/"\/>/);
+  const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(ld, "JSON-LD present");
+  const data = JSON.parse(ld.replaceAll("&quot;", '"'));
+  assert.equal(data["@type"], "WebSite");
+  assert.equal(data.url, "https://signals.koraiq.dev/");
+});
+
+test("public discovery files point at the canonical host", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const read = (name) => readFile(new URL(`../public/${name}`, import.meta.url), "utf8");
+  const robots = await read("robots.txt");
+  assert.match(robots, /Sitemap: https:\/\/signals\.koraiq\.dev\/sitemap\.xml/);
+  assert.match(robots, /Disallow: \/api\//);
+  const sitemap = await read("sitemap.xml");
+  for (const path of ["", "privacy", "terms", "data-deletion"]) {
+    assert.ok(sitemap.includes(`<loc>https://signals.koraiq.dev/${path}</loc>`), path);
+  }
+  const llms = await read("llms.txt");
+  assert.match(llms, /^# Social Intelligence/);
+  assert.match(llms, /about 55% primary accuracy/);
+});
