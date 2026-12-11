@@ -67,7 +67,9 @@ script was only checked in dry-run mode; the real run is untested.
    without credentials.
 2. Run it again with `dry_run` off. It applies D1 migrations, deploys, syncs the
    ingest key secret, and, if `SITE_URL` is set, checks the live page.
-3. First deploy gives you `https://social-intelligence-landing.<subdomain>.workers.dev`.
+3. The site is served at `https://signals.koraiq.dev` (custom domain in
+   `wrangler.jsonc`; the `koraiq.dev` zone must be on the same account and the deploy
+   token needs Workers Routes: Edit) and also at `https://social-intelligence-landing.<subdomain>.workers.dev`.
    Set `SITE_URL` to it for later runs.
 
 ## After the move
