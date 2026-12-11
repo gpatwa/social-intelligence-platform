@@ -494,6 +494,48 @@ need confirmation before more labelling.
 Gold labels (ids and labels only, no text) are kept untracked in `pilot_gold_round2.csv`
 at the repository root; they have not been loaded into `reviewed_pilot_topic`.
 
+## Technology entities and content type (layers 1 and 3, 2026-12-10)
+
+**Why.** Keyword topic rules plateau near 55% primary accuracy. Technology names such
+as LangGraph or MCP are names, not themes, so a dictionary match is close to
+deterministic. For the 7 repos the GitHub collector watches, mentions can also be read
+next to star and fork growth.
+
+**What was built.** Two facets, built the same way as the pilot topics: rules are
+tenant-scoped data, matched in `02_build_analytics.py` against the first 300
+normalized characters of `content_text`, with demo sources excluded.
+
+- Layer 1, technology entities (multi-label, `tech-entities-v1`): `control_tech_entities`
+  (26 entities in four categories), `silver_post_entities` (one row per post and entity).
+- Layer 3, content type (one label per post, `content-types-v1`): `control_content_type_rules`
+  (six rules, lowest priority wins, `other` when none), `silver_post_content_type`.
+- Gold: `gold_entity_weekly`, `gold_content_type_weekly`, and `gold_entity_adoption`,
+  which puts 7 and 30 day mentions beside the stars, forks and growth of
+  `gold_repo_adoption`. It has no score and no correlation column.
+- The seeds live in `social_intelligence/tech_entities.py` and `content_types.py`
+  (reference implementation) and as literals in `00_initialize_platform.py`.
+  `github_repo` is set only for the 7 watched repos.
+
+**What is not validated.** The content-type rules have no labels yet. Entity recall and
+precision have not been measured; short names such as `adk`, `phoenix` and `agno` can
+match unrelated text. All counts are rule output, not ranked evidence, and nothing here
+claims that mentions explain or predict adoption.
+
+**How to change a seed.** Edit the module and the notebook literal together, and bump
+the version if the meaning of existing rows changes. `tests/test_post_facets.py` fails
+when the two differ. A rerun of `00_initialize_platform.py` updates changed rows and
+disables removed ones for the tenant.
+
+**First look (2026-12-10, Python reference, not Spark).** On 1,070 unique posts read from
+the landed raw files (575 YouTube, 495 X), at least one entity matched 421 posts (35% of
+YouTube, 44% of X). Most frequent: `mcp` 170, `langgraph` 135, `langchain` 64, `crewai` 56,
+`langsmith` 28, `microsoft_agent_framework` 17; 9 of the 26 entities matched nothing,
+`arize_phoenix` included. A hand check of 16 matches across 4 entities found no false
+positive; that is a spot check, not a precision estimate. Content type: `other` 64%, then
+`tutorial` 13%, `opinion_analysis` 7%, `release_news` 6%, `demo_showcase` 4%,
+`event_talk` 4%, `comparison` 3%. The high `other` share is expected from short X posts
+and means the content-type rules see little signal there; nothing was tuned on this sample.
+
 ## Decisions (accepted by the pilot owner, 2026-11-05)
 
 1. **Multi-label plus primary:** yes. A long table with explicit `priority`; rank on
