@@ -217,3 +217,28 @@ test("fails closed when the metrics table is not initialized", async () => {
     message: "Metrics store schema is not initialized",
   });
 });
+
+test("primary navigation follows page order and has a menu button", async () => {
+  const html = await (await render()).text();
+  const nav = html.match(/<nav[^>]*id="site-nav-links"[\s\S]*?<\/nav>/)?.[0] ?? "";
+  const hrefs = [...nav.matchAll(/href="(#[a-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(hrefs, [
+    "#topics",
+    "#adoption",
+    "#status",
+    "#decision",
+    "#workspace",
+    "#advisor",
+    "#serving",
+    "#architecture",
+    "#readiness",
+  ]);
+  // Every nav target exists on the page, in the same order.
+  let last = -1;
+  for (const href of hrefs) {
+    const at = html.search(new RegExp(`id="${href.slice(1)}"`));
+    assert.ok(at > last, `${href} missing or out of order`);
+    last = at;
+  }
+  assert.match(html, /<button[^>]*class="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav-links"/);
+});
