@@ -274,15 +274,15 @@ export default function Home() {
           <b>Early read.</b> {topicSignals.startHere}
         </p>
 
-        <ol className="topic-grid" aria-label="Topics, in order of videos in the sample">
+        <ol className="topic-grid" aria-label="Topics, in order of YouTube videos in the last 30 days">
           {topicSignals.topics.map((topic) => (
             <li className="topic-card" key={topic.id}>
               <h3>{topic.name}</h3>
               <p>{topic.why}</p>
               <dl>
                 <div>
-                  <dt>YouTube sample</dt>
-                  <dd>{`${topic.youtubePosts} of ${topicSignals.youtubeSampleSize} videos`}</dd>
+                  <dt>YouTube, 30 days</dt>
+                  <dd>{`${topic.youtubePosts} of ${topicSignals.youtubeTotal} videos`}</dd>
                 </div>
                 {topic.github ? (
                   <div>
@@ -291,8 +291,8 @@ export default function Home() {
                   </div>
                 ) : null}
                 <div>
-                  <dt>X</dt>
-                  <dd>Topic labels pending</dd>
+                  <dt>X, 10 Dec</dt>
+                  <dd>{`${topic.xPosts} of ${topicSignals.xTotal} posts`}</dd>
                 </div>
               </dl>
             </li>
