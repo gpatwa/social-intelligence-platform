@@ -1,6 +1,6 @@
 name: Site deploy (Cloudflare)
 
-# Runs daily (13:20 UTC) and on demand. Deploying is an external state change, so
+# Runs twice a week (Mon and Thu, 13:20 UTC) and on demand. Deploying is an external state change, so
 # it never runs on push. On a schedule, or when `refresh_data` is on, the build
 # first exports fresh landing data from Databricks into app/data/site-snapshot.json
 # (nothing is committed back to git; the committed copy is only the fallback).
@@ -9,7 +9,7 @@ name: Site deploy (Cloudflare)
 # protected environment. Scheduled runs always deploy.
 on:
   schedule:
-    - cron: "20 13 * * *"
+    - cron: "20 13 * * 1,4"
   workflow_dispatch:
     inputs:
       dry_run:
