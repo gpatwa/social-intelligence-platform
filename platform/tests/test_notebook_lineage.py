@@ -91,5 +91,20 @@ class GitHubAdoptionBoundaryTests(unittest.TestCase):
         self.assertNotIn("score", view.lower().replace("snapshot", ""))
 
 
+class GitHubSourceRegistrationTests(unittest.TestCase):
+    """Static guard: Bronze joins control_source_registry, so the GitHub collector's
+    source must be registered or every GitHub event is silently dropped."""
+
+    def test_github_collector_source_is_registered_and_enabled(self):
+        source = read("00_initialize_platform.py")
+        merge = source[source.index("MERGE INTO {ns}.`control_source_registry`"):]
+        merge = merge[: merge.index("WHEN NOT MATCHED THEN INSERT")]
+        self.assertIn("'github-rest-api', 'github', 'github_rest_api', 'polling', true", merge)
+
+    def test_registered_id_matches_the_collector_default(self):
+        collector = (NOTEBOOKS.parent / "src" / "social_intelligence" / "connectors" / "external_github.py").read_text(encoding="utf-8")
+        self.assertIn('source_id: str = "github-rest-api"', collector)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -56,7 +56,12 @@ spark.sql(
       SELECT * FROM VALUES
         ('{tenant_id}', 'demo-youtube', 'youtube', 'demo_generator', 'batch', true, '1.0', 300, NULL, NULL, 'data-platform', CURRENT_TIMESTAMP()),
         ('{tenant_id}', 'demo-reddit', 'reddit', 'demo_generator', 'batch', true, '1.0', 300, NULL, NULL, 'data-platform', CURRENT_TIMESTAMP()),
-        ('{tenant_id}', 'demo-tiktok', 'tiktok', 'demo_generator', 'batch', true, '1.0', 300, NULL, NULL, 'data-platform', CURRENT_TIMESTAMP())
+        ('{tenant_id}', 'demo-tiktok', 'tiktok', 'demo_generator', 'batch', true, '1.0', 300, NULL, NULL, 'data-platform', CURRENT_TIMESTAMP()),
+        -- GitHub watchlist collector (GitHub Actions, daily). Bronze only accepts events from
+        -- registered, enabled sources, so without this row every GitHub event was dropped and
+        -- silver_repo_activity / gold_repo_adoption stayed empty. Its token is the workflow's
+        -- built-in GITHUB_TOKEN, so there is no Databricks secret reference.
+        ('{tenant_id}', 'github-rest-api', 'github', 'github_rest_api', 'polling', true, '1.0', 86400, NULL, NULL, 'data-platform', CURRENT_TIMESTAMP())
       AS source(tenant_id, source_id, platform, connector_type, collection_mode, enabled,
                 event_schema_version, poll_interval_seconds, secret_scope, secret_key, owner, updated_at)
     ) AS incoming
