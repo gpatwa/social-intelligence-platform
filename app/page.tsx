@@ -242,8 +242,8 @@ export default function Home() {
           <div className="console-footer evidence-footer">
             <p>{evidenceSnapshot.measurement}</p>
             <p>
-              Taken by hand from {evidenceSnapshot.source}. It does not update; the
-              live status panel below does.
+              Picked automatically from {evidenceSnapshot.source}. Refreshed daily; the
+              live status panel below updates more often.
             </p>
           </div>
         </div>
@@ -291,7 +291,7 @@ export default function Home() {
                   </div>
                 ) : null}
                 <div>
-                  <dt>X, 10 Dec</dt>
+                  <dt>X, 30 days</dt>
                   <dd>{`${topic.xPosts} of ${topicSignals.xTotal} posts`}</dd>
                 </div>
               </dl>

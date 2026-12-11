@@ -60,12 +60,11 @@ test("server-renders the Social Intelligence landing page", async () => {
   // The hero shows real, dated evidence and says what has not happened yet.
   assert.match(html, /Recent evidence, grouped by pilot topic\./);
   assert.match(html, /Static snapshot/);
-  assert.match(html, /11 Dec 2026/);
+  assert.match(html, /Snapshot from \d{1,2} \w{3} \d{4}/);
   assert.match(html, /none approved yet/);
   assert.match(html, /first review pending/);
   assert.match(html, /about 55% primary accuracy on a sealed test set of 120 posts/);
-  assert.match(html, /https:\/\/x\.com\/i\/web\/status\/2131035072405049508/);
-  assert.match(html, /https:\/\/www\.youtube\.com\/watch\?v=jWFij_xF9JE/);
+  assert.match(html, /href="https:\/\/(x\.com|www\.youtube\.com)\//);
   assert.match(html, /Staging pilot/);
   // Sample workspace items carry no scores, and the status panel says what it covers.
   assert.match(html, /Illustrative examples from the pilot brief, not scored\./);
@@ -74,9 +73,9 @@ test("server-renders the Social Intelligence landing page", async () => {
   assert.doesNotMatch(html, /Telemetry connection pending/);
   // Early read per topic and channel: labelled as a static, rule-labelled snapshot.
   assert.match(html, /Which topics to listen to first\./);
-  assert.match(html, /147 of 264 YouTube videos \(56%\) matched governance and security or reliability/);
-  assert.match(html, /95 of 264 videos/);
-  assert.match(html, /28 of 111 posts/);
+  assert.match(html, /\d+ of \d+ YouTube videos \(\d+%\) matched governance and security or reliability/);
+  assert.match(html, /\d+ of \d+ videos/);
+  assert.match(html, /\d+ of \d+ posts/);
   assert.doesNotMatch(html, /Topic labels pending/);
   assert.doesNotMatch(html, /2118559322745581582/);
   assert.match(html, /Not collected/);

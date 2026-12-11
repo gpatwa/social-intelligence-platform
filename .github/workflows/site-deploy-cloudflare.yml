@@ -1,13 +1,24 @@
 name: Site deploy (Cloudflare)
 
-# Manual only. Deploying is an external state change, so it never runs on push.
-# `dry_run` (the default) builds, tests and validates the Worker bundle with no
-# credentials. Set it to false to deploy through the protected environment.
+# Runs daily (13:20 UTC) and on demand. Deploying is an external state change, so
+# it never runs on push. On a schedule, or when `refresh_data` is on, the build
+# first exports fresh landing data from Databricks into app/data/site-snapshot.json
+# (nothing is committed back to git; the committed copy is only the fallback).
+# `dry_run` (the default for manual runs) builds, tests and validates the Worker
+# bundle with no Cloudflare credentials. Set it to false to deploy through the
+# protected environment. Scheduled runs always deploy.
 on:
+  schedule:
+    - cron: "20 13 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
         description: Build and validate only; do not touch Cloudflare
+        required: true
+        type: boolean
+        default: true
+      refresh_data:
+        description: Refresh landing data from Databricks before building
         required: true
         type: boolean
         default: true
@@ -26,6 +37,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Refresh landing data from Databricks
+        if: ${{ github.event_name == 'schedule' || inputs.refresh_data }}
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          DATABRICKS_WAREHOUSE_ID: ${{ vars.DATABRICKS_WAREHOUSE_ID || '40b128840f3a791f' }}
+        run: |
+          python3 platform/scripts/export_site_snapshot.py --out app/data/site-snapshot.json
+          cat app/data/site-snapshot.json
       # `npm test` runs the build, then the rendered-HTML assertions.
       - run: npm test
       - name: Validate the Worker bundle offline
@@ -40,7 +63,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: ${{ !inputs.dry_run }}
+    if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}
     needs: build
     runs-on: ubuntu-latest
     environment: cloudflare-production

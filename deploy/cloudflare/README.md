@@ -72,6 +72,32 @@ script was only checked in dry-run mode; the real run is untested.
    token needs Workers Routes: Edit) and also at `https://social-intelligence-landing.<subdomain>.workers.dev`.
    Set `SITE_URL` to it for later runs.
 
+## Daily data refresh
+
+The workflow also runs every day at 13:20 UTC. Its build job first runs
+`platform/scripts/export_site_snapshot.py`, which queries Databricks (30-day
+YouTube and X counts per pilot topic, GitHub releases, and the newest evidence
+links) and writes `app/data/site-snapshot.json`. The site is then built, tested
+and, on scheduled runs, deployed. Nothing is committed back to git. It needs the
+repo secrets `DATABRICKS_HOST` and `DATABRICKS_TOKEN`; the optional variable
+`DATABRICKS_WAREHOUSE_ID` overrides the default warehouse. The export refuses to
+write if both totals are zero or no evidence is found, which fails the build.
+
+Evidence rule and its limit: the newest YouTube videos from the last 7 days that
+matched both a topic rule and a named technology (up to 3, distinct topics), skipping
+job, hiring and retweet text. X posts count in the topic cards but are not used as
+evidence: on 2026-12-11 the newest matching X posts were mostly job seekers,
+networking and promos. This is automatic, so an item can occasionally be off-topic.
+
+Run it by hand:
+
+```bash
+gh workflow run "Site deploy (Cloudflare)" -f dry_run=false -f refresh_data=true
+```
+
+The `site-snapshot.json` in git is only the fallback: the last committed copy,
+used when a run does not refresh (`refresh_data=false`) and for local builds.
+
 ## After the move
 
 - **Collectors:** update the repo variable `PIPELINE_STATUS_URL` to
