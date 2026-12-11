@@ -34,10 +34,14 @@
     }
   ],
 
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
 
-  // Custom domain (optional). The zone must already be on this account.
-  // "routes": [{ "pattern": "signals.example.com", "custom_domain": true }]
+  // Public hostname. The koraiq.dev zone must be on the same Cloudflare account;
+  // Cloudflare creates the DNS record and certificate. workers.dev stays enabled.
+  "routes": [{ "pattern": "signals.koraiq.dev", "custom_domain": true }],
+  // Keep the workers.dev URL: collectors post status to it until PIPELINE_STATUS_URL moves.
+  "workers_dev": true
+
   //
   // Secret (set by the workflow, never in this file):
   //   PIPELINE_STATUS_INGEST_KEY
