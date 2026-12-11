@@ -73,7 +73,7 @@ const connectorRoadmap = [
     name: "YouTube",
     status: "Implemented",
     tone: "ready",
-    detail: "Hourly discovery collection lands governed, replayable events for the Databricks pipeline. Current state is in the live status panel.",
+    detail: "Scheduled discovery collection (several runs a day) lands governed, replayable events for the Databricks pipeline. Current state is in the live status panel.",
   },
   {
     name: "X",
