@@ -7,7 +7,7 @@ results—all in one governed decision workflow.
 
 [![CI](https://github.com/gpatwa/social-intelligence-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/gpatwa/social-intelligence-platform/actions/workflows/ci.yml)
 
-**[View the live product](https://social-intelligence-signals.gopalpatwa.chatgpt.site)**
+**[View the live product](https://signals.koraiq.dev)**
 
 ## What it does
 
