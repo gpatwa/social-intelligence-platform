@@ -1,0 +1,60 @@
+{
+  "asOf": "2026-12-11",
+  "evidence": [
+    {
+      "platform": "YouTube",
+      "published": "2026-12-11",
+      "topic": "Governance and security",
+      "url": "https://www.youtube.com/watch?v=HjDJD-wzUkA"
+    },
+    {
+      "platform": "YouTube",
+      "published": "2026-12-11",
+      "topic": "Reliability",
+      "url": "https://www.youtube.com/watch?v=vgUkEo3IEWs"
+    },
+    {
+      "platform": "YouTube",
+      "published": "2026-12-11",
+      "topic": "Evals",
+      "url": "https://www.youtube.com/watch?v=Wv_r60zAd-k"
+    }
+  ],
+  "topics": [
+    {
+      "id": "governance_security",
+      "xPosts": 28,
+      "youtubePosts": 95
+    },
+    {
+      "id": "reliability",
+      "xPosts": 3,
+      "youtubePosts": 52
+    },
+    {
+      "id": "evals",
+      "xPosts": 9,
+      "youtubePosts": 20
+    },
+    {
+      "github": "39 releases across 6 framework repos in 30 days",
+      "id": "framework",
+      "xPosts": 17,
+      "youtubePosts": 12
+    },
+    {
+      "github": "4 releases in the reference servers repo in 30 days",
+      "id": "mcp",
+      "xPosts": 15,
+      "youtubePosts": 8
+    },
+    {
+      "id": "build_vs_buy",
+      "xPosts": 1,
+      "youtubePosts": 1
+    }
+  ],
+  "window": "30 days",
+  "xTotal": 111,
+  "youtubeTotal": 264
+}
