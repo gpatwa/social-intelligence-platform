@@ -44,6 +44,7 @@ MCP_REPO = "modelcontextprotocol/servers"
 PLATFORM_LABELS = {"x": "X", "youtube": "YouTube"}
 URL_PREFIXES = {"X": "https://x.com/", "YouTube": "https://www.youtube.com/"}
 MAX_EVIDENCE = 3
+REPO_NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
 
 class SnapshotError(RuntimeError):
@@ -103,9 +104,54 @@ def _pick_evidence(candidates):
     return chosen[:MAX_EVIDENCE]
 
 
-def build_snapshot(totals, topic_counts, releases, candidates, as_of):
+def _int_or_none(value):
+    if value is None or value == "":
+        return None
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def _build_adoption(rows):
+    """rows: (entity_id, name, repo, mentions_30d, stars, forks, stars_growth_30d,
+    releases_30d, last_release_date, snapshot_date). Returns (items, as_of)."""
+    items = []
+    dates = []
+    for row in rows or []:
+        entity_id, name, repo, mentions, stars, forks, growth, releases, last_release, snap_date = row
+        repo = str(repo or "")
+        if not REPO_NAME.match(repo):
+            continue
+        growth = _int_or_none(growth)
+        reset = growth is not None and growth < 0
+        if reset:
+            growth = None
+        items.append(
+            {
+                "entityId": str(entity_id),
+                "name": str(name),
+                "repo": repo,
+                "repoUrl": "https://github.com/" + repo,
+                "stars": _int_or_none(stars),
+                "forks": _int_or_none(forks),
+                "starsGrowth30d": growth,
+                "starsReset": reset,
+                "releases30d": _int_or_none(releases) or 0,
+                "lastRelease": str(last_release)[:10] if last_release else None,
+                "mentions30d": _int_or_none(mentions) or 0,
+            }
+        )
+        if snap_date:
+            dates.append(str(snap_date)[:10])
+    items.sort(key=lambda i: (i["stars"] is None, -(i["stars"] or 0), i["name"]))
+    return items, (max(dates) if dates else None)
+
+
+def build_snapshot(totals, topic_counts, releases, candidates, as_of, adoption=None):
     """Pure. totals: [(platform, n)]; topic_counts: [(platform, topic_id, n)];
-    releases: [(repo, n)]; candidates: [(platform, topic_id, date, url)]."""
+    releases: [(repo, n)]; candidates: [(platform, topic_id, date, url)];
+    adoption: optional rows from the "adoption" query."""
     total_by = {"youtube": 0, "x": 0}
     for platform, n in totals:
         key = str(platform).strip().lower()
@@ -145,8 +191,12 @@ def build_snapshot(totals, topic_counts, releases, candidates, as_of):
     if not evidence:
         raise SnapshotError("refusing to export: no evidence candidates")
 
+    adoption_items, adoption_as_of = _build_adoption(adoption)
+
     return {
         "asOf": as_of,
+        "adoption": adoption_items,
+        "adoptionAsOf": adoption_as_of,
         "window": "30 days",
         "youtubeTotal": total_by["youtube"],
         "xTotal": total_by["x"],
@@ -208,7 +258,17 @@ def build_queries(catalog, schema):
     nondemo = "source_id NOT LIKE 'demo-%'"
     window = "created_at >= current_date() - INTERVAL 30 DAYS"
     topic_list = ", ".join(f"'{t}'" for t in TOPIC_IDS)
+    adoption_t = f"{catalog}.{schema}.gold_entity_adoption"
+    repo_t = f"{catalog}.{schema}.gold_repo_adoption"
     return {
+        "adoption": (
+            f"SELECT e.entity_id, e.display_name, e.github_repo, e.mentions_30d, e.stars, e.forks, "
+            f"e.stars_growth_30d, r.releases_30d, CAST(CAST(r.last_release_at AS DATE) AS STRING), "
+            f"CAST(e.latest_snapshot_date AS STRING) "
+            f"FROM {adoption_t} e LEFT JOIN {repo_t} r "
+            f"ON r.tenant_id = e.tenant_id AND r.repo_full_name = e.github_repo "
+            f"WHERE e.github_repo IS NOT NULL"
+        ),
         "totals": (
             f"SELECT platform, COUNT(*) FROM {posts} "
             f"WHERE platform IN ('youtube', 'x') AND {nondemo} AND {window} GROUP BY platform"
@@ -249,7 +309,8 @@ def export(host, token, warehouse_id, catalog, schema, as_of):
     topics = run_sql(host, token, warehouse_id, q["topics"])
     releases = run_sql(host, token, warehouse_id, q["releases"])
     candidates = run_sql(host, token, warehouse_id, q["candidates"])
-    return build_snapshot(totals, topics, releases, candidates, as_of)
+    adoption = run_sql(host, token, warehouse_id, q["adoption"])
+    return build_snapshot(totals, topics, releases, candidates, as_of, adoption=adoption)
 
 
 def main(argv=None):

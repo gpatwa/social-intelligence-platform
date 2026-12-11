@@ -1,4 +1,98 @@
 {
+  "adoption": [
+    {
+      "entityId": "mcp",
+      "forks": 12049,
+      "lastRelease": "2026-12-05",
+      "mentions30d": 51,
+      "name": "Model Context Protocol",
+      "releases30d": 4,
+      "repo": "modelcontextprotocol/servers",
+      "repoUrl": "https://github.com/modelcontextprotocol/servers",
+      "stars": 92701,
+      "starsGrowth30d": 794,
+      "starsReset": false
+    },
+    {
+      "entityId": "crewai",
+      "forks": 9451,
+      "lastRelease": "2026-12-08",
+      "mentions30d": 4,
+      "name": "CrewAI",
+      "releases30d": 7,
+      "repo": "crewAIInc/crewAI",
+      "repoUrl": "https://github.com/crewAIInc/crewAI",
+      "stars": 61672,
+      "starsGrowth30d": 945,
+      "starsReset": false
+    },
+    {
+      "entityId": "langgraph",
+      "forks": 8001,
+      "lastRelease": "2026-12-10",
+      "mentions30d": 13,
+      "name": "LangGraph",
+      "releases30d": 14,
+      "repo": "langchain-ai/langgraph",
+      "repoUrl": "https://github.com/langchain-ai/langgraph",
+      "stars": 46068,
+      "starsGrowth30d": 1314,
+      "starsReset": false
+    },
+    {
+      "entityId": "openai_agents_sdk",
+      "forks": 5199,
+      "lastRelease": "2026-12-09",
+      "mentions30d": 5,
+      "name": "OpenAI Agents SDK",
+      "releases30d": 5,
+      "repo": "openai/openai-agents-python",
+      "repoUrl": "https://github.com/openai/openai-agents-python",
+      "stars": 31127,
+      "starsGrowth30d": 527,
+      "starsReset": false
+    },
+    {
+      "entityId": "google_adk",
+      "forks": 4542,
+      "lastRelease": "2026-12-09",
+      "mentions30d": 2,
+      "name": "Google ADK",
+      "releases30d": 5,
+      "repo": "google/adk-python",
+      "repoUrl": "https://github.com/google/adk-python",
+      "stars": 22610,
+      "starsGrowth30d": 437,
+      "starsReset": false
+    },
+    {
+      "entityId": "pydantic_ai",
+      "forks": 3425,
+      "lastRelease": "2026-12-09",
+      "mentions30d": 0,
+      "name": "Pydantic AI",
+      "releases30d": 5,
+      "repo": "pydantic/pydantic-ai",
+      "repoUrl": "https://github.com/pydantic/pydantic-ai",
+      "stars": 21622,
+      "starsGrowth30d": 500,
+      "starsReset": false
+    },
+    {
+      "entityId": "microsoft_agent_framework",
+      "forks": 2681,
+      "lastRelease": "2026-12-08",
+      "mentions30d": 1,
+      "name": "Microsoft Agent Framework",
+      "releases30d": 3,
+      "repo": "microsoft/agent-framework",
+      "repoUrl": "https://github.com/microsoft/agent-framework",
+      "stars": 268,
+      "starsGrowth30d": null,
+      "starsReset": true
+    }
+  ],
+  "adoptionAsOf": "2026-12-10",
   "asOf": "2026-12-11",
   "evidence": [
     {

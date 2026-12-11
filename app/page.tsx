@@ -3,6 +3,14 @@ import { AgentStackAdvisor } from "./agent-stack-advisor";
 import { InternalPilotWorkspace } from "./internal-pilot-workspace";
 import { evidenceSnapshot, formatSnapshotDate } from "./data/evidence-snapshot";
 import { topicSignals } from "./data/topic-signals";
+import {
+  adoptionAsOf,
+  adoptionCaveat,
+  adoptionCopy,
+  adoptionRows,
+  formatCount,
+  formatGrowth,
+} from "./data/adoption";
 
 const githubUrl = "https://github.com/gpatwa/social-intelligence-platform";
 const baQueryPackUrl =
@@ -310,6 +318,66 @@ export default function Home() {
 
         <p className="topic-caveat">{topicSignals.caveat}</p>
       </section>
+
+      {adoptionRows.length > 0 ? (
+        <section className="section adoption-section" id="adoption" aria-labelledby="adoption-title">
+          <div className="section-heading">
+            <p className="section-kicker">{adoptionCopy.kicker}</p>
+            <h2 id="adoption-title">{adoptionCopy.heading}</h2>
+            <p>{adoptionCopy.intro}</p>
+          </div>
+
+          <div className="adoption-scroll">
+            <table className="adoption-table">
+              <caption className="visually-hidden">
+                GitHub adoption and conversation volume for the watched agent repositories
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Project</th>
+                  <th scope="col">Stars</th>
+                  <th scope="col">Stars, 30 days</th>
+                  <th scope="col">Forks</th>
+                  <th scope="col">Releases, 30 days</th>
+                  <th scope="col">Last release</th>
+                  <th scope="col">Mentions, 30 days</th>
+                </tr>
+              </thead>
+              <tbody>
+                {adoptionRows.map((row) => (
+                  <tr key={row.entityId}>
+                    <th scope="row">
+                      <a href={row.repoUrl} target="_blank" rel="noopener noreferrer">
+                        {row.name}
+                      </a>
+                    </th>
+                    <td>{formatCount(row.stars)}</td>
+                    <td>
+                      {row.starsReset ? (
+                        <>
+                          {adoptionCopy.resetLabel}
+                          <sup aria-label="See note below">*</sup>
+                        </>
+                      ) : (
+                        formatGrowth(row.starsGrowth30d)
+                      )}
+                    </td>
+                    <td>{formatCount(row.forks)}</td>
+                    <td>{row.releases30d}</td>
+                    <td>{row.lastRelease ? formatSnapshotDate(row.lastRelease) : "n/a"}</td>
+                    <td>{row.mentions30d}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {adoptionRows.some((r) => r.starsReset) ? (
+            <p className="adoption-footnote">* {adoptionCopy.resetFootnote}</p>
+          ) : null}
+          <p className="topic-caveat">{adoptionCaveat(adoptionRows, adoptionAsOf, formatSnapshotDate)}</p>
+        </section>
+      ) : null}
 
       <PipelineStatusPanel />
 

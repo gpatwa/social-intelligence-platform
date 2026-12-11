@@ -77,7 +77,7 @@ script was only checked in dry-run mode; the real run is untested.
 The workflow also runs every Monday and Thursday at 13:20 UTC. Its build job first runs
 `platform/scripts/export_site_snapshot.py`, which queries Databricks (30-day
 YouTube and X counts per pilot topic, GitHub releases, and the newest evidence
-links) and writes `app/data/site-snapshot.json`. The site is then built, tested
+links) and writes `app/data/site-snapshot.json`. The export also includes GitHub adoption (stars, forks, releases) from `gold_entity_adoption` / `gold_repo_adoption`; a star count that falls is treated as a reset on GitHub, so its 30-day growth is exported as null with `starsReset` true. The site is then built, tested
 and, on scheduled runs, deployed. Nothing is committed back to git. It needs the
 repo secrets `DATABRICKS_HOST` and `DATABRICKS_TOKEN`; the optional variable
 `DATABRICKS_WAREHOUSE_ID` overrides the default warehouse. The export refuses to
