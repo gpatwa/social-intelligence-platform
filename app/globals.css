@@ -2736,13 +2736,54 @@ footer > a {
   max-width: 860px;
 }
 
+.adoption-scroll {
+  overflow-x: auto;
+}
+
+.adoption-table {
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 720px;
+  width: 100%;
+}
+
+.adoption-table th,
+.adoption-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.adoption-table thead th {
+  color: #5e6a73;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.adoption-table th:first-child,
+.adoption-table td:first-child {
+  text-align: left;
+}
+
+.adoption-table tbody th {
+  font-weight: 600;
+}
+
+.adoption-footnote {
+  color: #5e6a73;
+  font-size: 12px;
+  margin: 12px 0 0;
+}
+
 @media (max-width: 1050px) {
   .topic-channels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 680px) {
-  .topics-section { padding: 72px 20px; }
+  .topics-section, .adoption-section { padding: 72px 20px; }
   .topic-channels, .topic-grid { grid-template-columns: minmax(0, 1fr); }
 }
 

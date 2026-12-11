@@ -81,6 +81,10 @@ test("server-renders the Social Intelligence landing page", async () => {
   assert.match(html, /Not collected/);
   assert.match(html, /not a ranking/i);
   assert.match(html, /keyword rules/);
+  assert.match(html, /Adoption next to the conversation/);
+  assert.match(html, /href="https:\/\/github\.com\/[\w.-]+\/[\w.-]+"/);
+  assert.match(html, /Reset on GitHub/);
+  assert.match(html, /Ordered by stars, not ranked/);
   assert.match(html, /Pipeline status, without the guesswork/);
   assert.match(html, /Databricks · gold_connector_operations/);
   assert.match(html, /Google quota/);

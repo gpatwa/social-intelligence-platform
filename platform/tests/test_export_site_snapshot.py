@@ -129,6 +129,56 @@ class BuildSnapshotTests(unittest.TestCase):
             self.build(candidates=[("x", "mcp", "2026-12-10", "https://evil.example/")])
 
 
+def arow(eid, name, repo, stars, growth=10, forks=5, rel=1, last="2026-12-08", men=2, snap="2026-12-10"):
+    return (eid, name, repo, men, stars, forks, growth, rel, last, snap)
+
+
+class AdoptionTests(unittest.TestCase):
+    def build(self, **kw):
+        args = dict(totals=TOTALS, topic_counts=TOPICS, releases=RELEASES, candidates=CANDS, as_of="2026-12-11")
+        args.update(kw)
+        return mod.build_snapshot(**args)
+
+    def test_without_adoption_still_works(self):
+        snap = self.build()
+        self.assertEqual(snap["adoption"], [])
+        self.assertIsNone(snap["adoptionAsOf"])
+
+    def test_sort_stars_desc_nulls_last_then_name(self):
+        rows = [arow("b", "B", "o/b", 5), arow("n", "N", "o/n", None), arow("a", "A", "o/a", 5), arow("c", "C", "o/c", 9)]
+        snap = self.build(adoption=rows)
+        self.assertEqual([i["name"] for i in snap["adoption"]], ["C", "A", "B", "N"])
+
+    def test_negative_growth_is_reset(self):
+        snap = self.build(adoption=[arow("m", "M", "o/m", 268, growth=-14350), arow("k", "K", "o/k", 1, growth=0)])
+        by = {i["name"]: i for i in snap["adoption"]}
+        self.assertIsNone(by["M"]["starsGrowth30d"])
+        self.assertTrue(by["M"]["starsReset"])
+        self.assertEqual(by["K"]["starsGrowth30d"], 0)
+        self.assertFalse(by["K"]["starsReset"])
+
+    def test_null_releases_and_mentions_become_zero(self):
+        row = ("x", "X", "o/x", None, 3, 1, 2, None, None, "2026-12-10")
+        item = self.build(adoption=[row])["adoption"][0]
+        self.assertEqual((item["releases30d"], item["mentions30d"], item["lastRelease"]), (0, 0, None))
+        self.assertEqual(item["repoUrl"], "https://github.com/o/x")
+
+    def test_bad_repo_dropped(self):
+        rows = [arow("a", "A", "o/a", 1), arow("b", "B", "bad repo/x", 2), arow("c", "C", "no-slash", 3), arow("d", "D", "a/b/c", 4)]
+        self.assertEqual([i["name"] for i in self.build(adoption=rows)["adoption"]], ["A"])
+
+    def test_empty_adoption_ok(self):
+        snap = self.build(adoption=[])
+        self.assertEqual(snap["adoption"], [])
+
+    def test_as_of_is_max_snapshot_date(self):
+        rows = [arow("a", "A", "o/a", 1, snap="2026-12-09"), arow("b", "B", "o/b", 2, snap="2026-12-10")]
+        self.assertEqual(self.build(adoption=rows)["adoptionAsOf"], "2026-12-10")
+
+    def test_adoption_query_is_built(self):
+        self.assertIn("gold_entity_adoption", mod.build_queries("dev", "s")["adoption"])
+
+
 class HttpTests(unittest.TestCase):
     TOKEN = "dapi-SECRET-TOKEN-123"
 
