@@ -69,6 +69,11 @@ type StatusPayload = {
   error_type?: string;
 };
 
+// GitHub Actions starts the "hourly" collector crons only a few times a day, so a
+// 3-hour window flagged healthy pipelines as stale. 12 hours matches the Databricks
+// ingestion freshness gate for dev (`collection_max_age_minutes` = 720).
+const STALE_AFTER_MINUTES = 720;
+
 const jsonHeaders = {
   "Cache-Control": "no-store, max-age=0",
   "Content-Type": "application/json; charset=utf-8",
@@ -111,7 +116,7 @@ async function getPipelineStatus(env: Env) {
   );
   const reportedStatus = String(row.operational_status);
   const operationalStatus =
-    reportedStatus === "HEALTHY" && ageMinutes > 180 ? "STALE" : reportedStatus;
+    reportedStatus === "HEALTHY" && ageMinutes > STALE_AFTER_MINUTES ? "STALE" : reportedStatus;
 
   return Response.json(
     {

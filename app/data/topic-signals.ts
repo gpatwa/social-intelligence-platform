@@ -60,7 +60,7 @@ export const topicSignals = {
     },
   ] satisfies TopicSignal[],
   channels: [
-    { name: "YouTube", state: "Collecting", detail: "Hourly keyword and channel discovery." },
+    { name: "YouTube", state: "Collecting", detail: "Keyword and channel discovery, several runs a day." },
     { name: "X", state: "Collecting", detail: "Capped recent search and curated handles. Topic labels are pending." },
     { name: "GitHub", state: "Collecting", detail: "Daily snapshots and releases for 7 watched repos. An adoption signal, not posts." },
     { name: "Instagram", state: "Not collected", detail: "Out of scope for this pilot: access is gated." },
