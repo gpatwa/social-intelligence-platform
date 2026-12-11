@@ -588,6 +588,160 @@ spark.sql(
     """
 )
 
+# Technology entities (layer 1, multi-label) and content type (layer 3, one label
+# per post): data, not notebook code, built like the topic rules above. The seeds
+# below are the source of truth; a rerun updates changed rows and disables rows
+# removed from them, for this tenant only. The reference implementations and the
+# parity tests live in social_intelligence/tech_entities.py and content_types.py
+# (this notebook cannot import the package).
+spark.sql(
+    f"""
+    CREATE TABLE IF NOT EXISTS {ns}.`control_tech_entities` (
+      tenant_id STRING NOT NULL,
+      dictionary_version STRING NOT NULL,
+      entity_id STRING NOT NULL,
+      display_name STRING NOT NULL,
+      category STRING NOT NULL,
+      pattern STRING NOT NULL,
+      github_repo STRING NOT NULL,
+      enabled BOOLEAN NOT NULL,
+      note STRING,
+      created_at TIMESTAMP NOT NULL,
+      updated_at TIMESTAMP NOT NULL
+    )
+    USING DELTA
+    COMMENT 'Tenant-scoped, versioned technology entity dictionary; github_repo is empty unless the GitHub collector watches the repo'
+    """
+)
+
+spark.sql(
+    f"""
+    CREATE TABLE IF NOT EXISTS {ns}.`control_content_type_rules` (
+      tenant_id STRING NOT NULL,
+      facet_version STRING NOT NULL,
+      content_type STRING NOT NULL,
+      rule_id STRING NOT NULL,
+      priority INT NOT NULL,
+      pattern STRING NOT NULL,
+      exclude_pattern STRING NOT NULL,
+      enabled BOOLEAN NOT NULL,
+      note STRING,
+      created_at TIMESTAMP NOT NULL,
+      updated_at TIMESTAMP NOT NULL
+    )
+    USING DELTA
+    COMMENT 'Tenant-scoped, versioned content-type rules; lowest priority wins; exclude_pattern is empty when unused'
+    """
+)
+
+TECH_ENTITY_SEED = [
+    ("tech-entities-v1", "langgraph", "LangGraph", "framework", r"langgraph", "langchain-ai/langgraph", True, ""),
+    ("tech-entities-v1", "langchain", "LangChain", "framework", r"\blangchain\b", "", True, ""),
+    ("tech-entities-v1", "crewai", "CrewAI", "framework", r"\bcrew ?ai\b", "crewAIInc/crewAI", True, ""),
+    ("tech-entities-v1", "pydantic_ai", "Pydantic AI", "framework", r"\bpydantic[ -]?ai\b", "pydantic/pydantic-ai", True, ""),
+    ("tech-entities-v1", "openai_agents_sdk", "OpenAI Agents SDK", "framework", r"\b(openai agents? sdk|openai-agents|agents sdk)\b", "openai/openai-agents-python", True, ""),
+    ("tech-entities-v1", "google_adk", "Google ADK", "framework", r"\b(google adk|adk-python|agent development kit|adk)\b", "google/adk-python", True, ""),
+    ("tech-entities-v1", "microsoft_agent_framework", "Microsoft Agent Framework", "framework", r"\b(microsoft agent framework|agent-framework)\b", "microsoft/agent-framework", True, ""),
+    ("tech-entities-v1", "autogen", "AutoGen", "framework", r"\bautogen\b", "", True, ""),
+    ("tech-entities-v1", "semantic_kernel", "Semantic Kernel", "framework", r"\bsemantic kernel\b", "", True, ""),
+    ("tech-entities-v1", "llamaindex", "LlamaIndex", "framework", r"\bllama ?index\b", "", True, ""),
+    ("tech-entities-v1", "smolagents", "smolagents", "framework", r"smolagents", "", True, ""),
+    ("tech-entities-v1", "dspy", "DSPy", "framework", r"\bdspy\b", "", True, ""),
+    ("tech-entities-v1", "mastra", "Mastra", "framework", r"\bmastra\b", "", True, ""),
+    ("tech-entities-v1", "agno", "Agno", "framework", r"\bagno\b", "", True, ""),
+    ("tech-entities-v1", "claude_agent_sdk", "Claude Agent SDK", "framework", r"\b(claude agent sdk|claude code sdk)\b", "", True, ""),
+    ("tech-entities-v1", "mcp", "Model Context Protocol", "protocol", r"\b(mcp|model context protocol)\b", "modelcontextprotocol/servers", True, ""),
+    ("tech-entities-v1", "a2a", "Agent2Agent (A2A)", "protocol", r"\b(a2a|agent2agent|agent-to-agent protocol)\b", "", True, ""),
+    ("tech-entities-v1", "langsmith", "LangSmith", "observability_evals", r"\blangsmith\b", "", True, ""),
+    ("tech-entities-v1", "langfuse", "Langfuse", "observability_evals", r"\blangfuse\b", "", True, ""),
+    ("tech-entities-v1", "arize_phoenix", "Arize Phoenix", "observability_evals", r"\b(arize|phoenix)\b", "", True, ""),
+    ("tech-entities-v1", "braintrust", "Braintrust", "observability_evals", r"\bbraintrust\b", "", True, ""),
+    ("tech-entities-v1", "mlflow", "MLflow", "observability_evals", r"\bmlflow\b", "", True, ""),
+    ("tech-entities-v1", "bedrock_agentcore", "Amazon Bedrock Agents / AgentCore", "platform", r"\b(bedrock agents?|agentcore)\b", "", True, ""),
+    ("tech-entities-v1", "vertex_agent_engine", "Vertex AI Agent Engine", "platform", r"\b(vertex ai agents?|agent engine|agentspace)\b", "", True, ""),
+    ("tech-entities-v1", "azure_ai_foundry", "Azure AI Foundry", "platform", r"\b(ai foundry|azure ai agents?)\b", "", True, ""),
+    ("tech-entities-v1", "n8n", "n8n", "platform", r"\bn8n\b", "", True, ""),
+]
+
+CONTENT_TYPE_SEED = [
+    ("content-types-v1", "event_talk", "event_talk_terms", 10, r"\b(keynote|conference|summit|meetup|webinar|podcast|episode|interview|fireside chat|panel discussion|livestream|live stream)\b", "", True, ""),
+    ("content-types-v1", "release_news", "release_news_terms", 20, r"\b(releas(e|ed|es|ing)|launch(ed|es|ing)?|announc(e|es|ed|ing|ement)|introducing|now available|now in (beta|preview)|general availability|changelog)\b", "", True, ""),
+    ("content-types-v1", "tutorial", "tutorial_terms", 30, r"\b(tutorials?|how to|how-to|step[- ]by[- ]step|crash course|courses?|beginners?|from scratch|walkthrough|guide|getting started|hands[- ]on|build (a|an|your))\b", "", True, ""),
+    ("content-types-v1", "comparison", "comparison_terms", 40, r"\b(vs\.?|versus|compared?|comparison|alternatives? to|which (one|framework|is better))\b", "", True, ""),
+    ("content-types-v1", "demo_showcase", "demo_showcase_terms", 50, r"\b(demo|showcase|i built|we built|built (a|an|my)|open[- ]sourced)\b", "", True, ""),
+    ("content-types-v1", "opinion_analysis", "opinion_analysis_terms", 60, r"\b(why|lessons|learned|mistakes|opinion|hot take|thoughts on|the problem with|myths?|truth about|deep dive|analysis)\b", "", True, ""),
+]
+
+spark.createDataFrame(
+    [(tenant_id, *row) for row in TECH_ENTITY_SEED],
+    "tenant_id STRING, dictionary_version STRING, entity_id STRING, display_name STRING, "
+    "category STRING, pattern STRING, github_repo STRING, enabled BOOLEAN, note STRING",
+).createOrReplaceTempView("incoming_tech_entities")
+
+spark.createDataFrame(
+    [(tenant_id, *row) for row in CONTENT_TYPE_SEED],
+    "tenant_id STRING, facet_version STRING, content_type STRING, rule_id STRING, priority INT, "
+    "pattern STRING, exclude_pattern STRING, enabled BOOLEAN, note STRING",
+).createOrReplaceTempView("incoming_content_type_rules")
+
+spark.sql(
+    f"""
+    MERGE INTO {ns}.`control_tech_entities` AS target
+    USING incoming_tech_entities AS incoming
+    ON target.tenant_id = incoming.tenant_id
+       AND target.dictionary_version = incoming.dictionary_version
+       AND target.entity_id = incoming.entity_id
+    WHEN MATCHED THEN UPDATE SET
+      display_name = incoming.display_name,
+      category = incoming.category,
+      pattern = incoming.pattern,
+      github_repo = incoming.github_repo,
+      enabled = incoming.enabled,
+      note = incoming.note,
+      updated_at = CURRENT_TIMESTAMP()
+    WHEN NOT MATCHED THEN INSERT (
+      tenant_id, dictionary_version, entity_id, display_name, category, pattern,
+      github_repo, enabled, note, created_at, updated_at
+    ) VALUES (
+      incoming.tenant_id, incoming.dictionary_version, incoming.entity_id, incoming.display_name,
+      incoming.category, incoming.pattern, incoming.github_repo, incoming.enabled,
+      incoming.note, CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP()
+    )
+    WHEN NOT MATCHED BY SOURCE AND target.tenant_id = '{tenant_id}' THEN UPDATE SET
+      enabled = false,
+      updated_at = CURRENT_TIMESTAMP()
+    """
+)
+
+spark.sql(
+    f"""
+    MERGE INTO {ns}.`control_content_type_rules` AS target
+    USING incoming_content_type_rules AS incoming
+    ON target.tenant_id = incoming.tenant_id
+       AND target.facet_version = incoming.facet_version
+       AND target.rule_id = incoming.rule_id
+    WHEN MATCHED THEN UPDATE SET
+      content_type = incoming.content_type,
+      priority = incoming.priority,
+      pattern = incoming.pattern,
+      exclude_pattern = incoming.exclude_pattern,
+      enabled = incoming.enabled,
+      note = incoming.note,
+      updated_at = CURRENT_TIMESTAMP()
+    WHEN NOT MATCHED THEN INSERT (
+      tenant_id, facet_version, content_type, rule_id, priority, pattern,
+      exclude_pattern, enabled, note, created_at, updated_at
+    ) VALUES (
+      incoming.tenant_id, incoming.facet_version, incoming.content_type, incoming.rule_id,
+      incoming.priority, incoming.pattern, incoming.exclude_pattern, incoming.enabled,
+      incoming.note, CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP()
+    )
+    WHEN NOT MATCHED BY SOURCE AND target.tenant_id = '{tenant_id}' THEN UPDATE SET
+      enabled = false,
+      updated_at = CURRENT_TIMESTAMP()
+    """
+)
+
 # Model labellers the pilot owner accepts as gold for the quality report. Human
 # labels are always accepted and need no row here; a model labeller counts only
 # while it is listed. The seed is the source of truth: removing a row revokes the

@@ -10,12 +10,20 @@ from pyspark.sql import types as T
 dbutils.widgets.text("catalog", "main")
 dbutils.widgets.text("schema", "social_intelligence_dev")
 dbutils.widgets.text("taxonomy_version", "pilot-topics-v1")
+dbutils.widgets.text("dictionary_version", "tech-entities-v1")
+dbutils.widgets.text("facet_version", "content-types-v1")
 catalog = dbutils.widgets.get("catalog")
 schema = dbutils.widgets.get("schema")
 taxonomy_version = dbutils.widgets.get("taxonomy_version")
+dictionary_version = dbutils.widgets.get("dictionary_version")
+facet_version = dbutils.widgets.get("facet_version")
 
 if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", taxonomy_version):
     raise ValueError(f"Unsafe taxonomy_version: {taxonomy_version!r}")
+if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", dictionary_version):
+    raise ValueError(f"Unsafe dictionary_version: {dictionary_version!r}")
+if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", facet_version):
+    raise ValueError(f"Unsafe facet_version: {facet_version!r}")
 for identifier in (catalog, schema):
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", identifier):
         raise ValueError(f"Unsafe Unity Catalog identifier: {identifier!r}")
@@ -477,6 +485,141 @@ silver_after = spark.table(f"{ns}.`silver_social_posts`")
 if silver_after.count() != silver_rows_before or silver_after.select("tenant_id", "platform", "post_id").distinct().count() != silver_rows_before:
     raise RuntimeError("Pilot topic matching changed the grain of silver_social_posts")
 
+# Technology entities (multi-label) and content type (one label per post). Built
+# like the pilot topics: rules are tenant-scoped data, each is validated with
+# Spark's own regex engine, the match expression is built once at notebook time
+# (no posts x rules join), and demo sources are excluded. The counts these tables
+# feed are unvalidated rule output. Reference implementations:
+# social_intelligence/tech_entities.py and content_types.py.
+def usable_facet_rules(table_name, version_column, version, label, id_field):
+    collected = (
+        spark.table(f"{ns}.`{table_name}`")
+        .where(F.col("enabled") & (F.col(version_column) == version))
+        .collect()
+    )
+    usable = []
+    for facet_rule in collected:
+        try:
+            for candidate in (facet_rule.pattern, getattr(facet_rule, "exclude_pattern", "")):
+                if candidate:
+                    spark.sql("SELECT 'x' RLIKE :pattern", args={"pattern": candidate}).collect()
+            usable.append(facet_rule)
+        except Exception as error:  # noqa: BLE001
+            print(f"WARNING: skipping invalid {label} {facet_rule.tenant_id}/{facet_rule[id_field]}: {str(error)[:160]}")
+    return usable
+
+
+facet_posts = spark.table(f"{ns}.`silver_social_posts`").where(~F.col("source_id").like("demo-%"))
+
+usable_entities = usable_facet_rules("control_tech_entities", "dictionary_version", dictionary_version, "tech entity", "entity_id")
+if usable_entities:
+    entity_hits = [
+        F.when(
+            (F.col("tenant_id") == entity.tenant_id) & match_text.rlike(entity.pattern),
+            F.struct(F.lit(entity.entity_id).alias("entity_id"), F.lit(entity.category).alias("category")),
+        )
+        for entity in sorted(usable_entities, key=lambda e: e.entity_id)
+    ]
+    (
+        facet_posts.select(
+            "tenant_id", "platform", "post_id",
+            F.filter(F.array(*entity_hits), lambda hit: hit.isNotNull()).alias("entity_matches"),
+        )
+        .createOrReplaceTempView("post_entity_results")
+    )
+    spark.sql(
+        f"""
+        CREATE OR REPLACE TABLE {ns}.`silver_post_entities`
+        COMMENT 'One row per post and matched technology entity; rule output, not validated'
+        AS
+        SELECT
+          tenant_id, platform, post_id,
+          hit.entity_id AS entity_id,
+          hit.category AS category,
+          '{dictionary_version}' AS dictionary_version
+        FROM post_entity_results
+        LATERAL VIEW EXPLODE(entity_matches) matches AS hit
+        """
+    )
+else:
+    print("No enabled technology entities for this dictionary version; silver_post_entities is empty.")
+    spark.sql(
+        f"""
+        CREATE OR REPLACE TABLE {ns}.`silver_post_entities`
+        COMMENT 'One row per post and matched technology entity; rule output, not validated'
+        AS
+        SELECT
+          CAST(NULL AS STRING) AS tenant_id, CAST(NULL AS STRING) AS platform, CAST(NULL AS STRING) AS post_id,
+          CAST(NULL AS STRING) AS entity_id, CAST(NULL AS STRING) AS category,
+          CAST(NULL AS STRING) AS dictionary_version
+        WHERE false
+        """
+    )
+
+usable_content_rules = usable_facet_rules("control_content_type_rules", "facet_version", facet_version, "content-type rule", "rule_id")
+if usable_content_rules:
+    content_tenants = sorted({facet_rule.tenant_id for facet_rule in usable_content_rules})
+    content_hits = [
+        F.when(
+            (F.col("tenant_id") == facet_rule.tenant_id)
+            & match_text.rlike(facet_rule.pattern)
+            & (~match_text.rlike(facet_rule.exclude_pattern) if facet_rule.exclude_pattern else F.lit(True)),
+            F.struct(
+                F.lit(facet_rule.priority).alias("priority"),
+                F.lit(facet_rule.rule_id).alias("rule_id"),
+                F.lit(facet_rule.content_type).alias("content_type"),
+            ),
+        )
+        for facet_rule in sorted(usable_content_rules, key=lambda r: (r.priority, r.rule_id))
+    ]
+    (
+        facet_posts.where(F.col("tenant_id").isin(content_tenants))
+        .select(
+            "tenant_id", "platform", "post_id",
+            F.filter(F.array(*content_hits), lambda hit: hit.isNotNull()).alias("content_matches"),
+        )
+        .createOrReplaceTempView("post_content_type_results")
+    )
+    spark.sql(
+        f"""
+        CREATE OR REPLACE TABLE {ns}.`silver_post_content_type`
+        COMMENT 'Exactly one row per non-demo post of a tenant with content-type rules; first rule by priority wins, other when none; rule output, not validated'
+        AS
+        SELECT
+          tenant_id, platform, post_id,
+          CASE WHEN size(content_matches) > 0 THEN element_at(content_matches, 1)['content_type'] ELSE 'other' END AS content_type,
+          CASE WHEN size(content_matches) > 0 THEN element_at(content_matches, 1)['rule_id'] END AS rule_id,
+          '{facet_version}' AS facet_version
+        FROM post_content_type_results
+        """
+    )
+else:
+    print("No enabled content-type rules for this facet version; silver_post_content_type is empty.")
+    spark.sql(
+        f"""
+        CREATE OR REPLACE TABLE {ns}.`silver_post_content_type`
+        COMMENT 'Exactly one row per non-demo post of a tenant with content-type rules; first rule by priority wins, other when none; rule output, not validated'
+        AS
+        SELECT
+          CAST(NULL AS STRING) AS tenant_id, CAST(NULL AS STRING) AS platform, CAST(NULL AS STRING) AS post_id,
+          CAST(NULL AS STRING) AS content_type, CAST(NULL AS STRING) AS rule_id,
+          CAST(NULL AS STRING) AS facet_version
+        WHERE false
+        """
+    )
+
+content_type_duplicates = (
+    spark.table(f"{ns}.`silver_post_content_type`")
+    .groupBy("tenant_id", "platform", "post_id")
+    .count()
+    .where(F.col("count") > 1)
+    .count()
+)
+if content_type_duplicates:
+    raise RuntimeError("silver_post_content_type has more than one row for a tenant, platform and post")
+if spark.table(f"{ns}.`silver_social_posts`").count() != silver_rows_before:
+    raise RuntimeError("Entity and content-type matching changed the row count of silver_social_posts")
+
 # GitHub repository rows are adoption signals, not posts: they have no views, so
 # the post score, sentiment and topic rules do not apply. They are kept out of
 # silver_social_posts and read only by the adoption view below.
@@ -598,6 +741,97 @@ spark.sql(
     LEFT JOIN releases ON releases.tenant_id = latest.tenant_id
       AND releases.repo_full_name = latest.repo_full_name
       AND releases.recency = 1
+    """
+)
+
+spark.sql(
+    f"""
+    CREATE OR REPLACE TABLE {ns}.`gold_content_type_weekly`
+    COMMENT 'Weekly posts per content type from keyword rules. Counts are unvalidated rule output, not ranked evidence.'
+    AS
+    SELECT
+      ct.tenant_id,
+      CAST(date_trunc('WEEK', p.created_at) AS DATE) AS week_start,
+      ct.platform,
+      ct.content_type,
+      COUNT(DISTINCT ct.post_id) AS posts
+    FROM {ns}.`silver_post_content_type` ct
+    JOIN {ns}.`silver_social_posts` p
+      ON p.tenant_id = ct.tenant_id AND p.platform = ct.platform AND p.post_id = ct.post_id
+    GROUP BY ct.tenant_id, CAST(date_trunc('WEEK', p.created_at) AS DATE), ct.platform, ct.content_type
+    """
+)
+
+spark.sql(
+    f"""
+    CREATE OR REPLACE TABLE {ns}.`gold_entity_weekly`
+    COMMENT 'Weekly posts per technology entity and content type from dictionary rules. Counts are unvalidated rule output, not ranked evidence.'
+    AS
+    SELECT
+      e.tenant_id,
+      CAST(date_trunc('WEEK', p.created_at) AS DATE) AS week_start,
+      e.platform,
+      e.entity_id,
+      d.display_name,
+      e.category,
+      COALESCE(ct.content_type, 'other') AS content_type,
+      COUNT(DISTINCT e.post_id) AS posts
+    FROM {ns}.`silver_post_entities` e
+    JOIN {ns}.`silver_social_posts` p
+      ON p.tenant_id = e.tenant_id AND p.platform = e.platform AND p.post_id = e.post_id
+    LEFT JOIN {ns}.`silver_post_content_type` ct
+      ON ct.tenant_id = e.tenant_id AND ct.platform = e.platform AND ct.post_id = e.post_id
+    LEFT JOIN {ns}.`control_tech_entities` d
+      ON d.tenant_id = e.tenant_id AND d.entity_id = e.entity_id
+         AND d.dictionary_version = '{dictionary_version}'
+    GROUP BY e.tenant_id, CAST(date_trunc('WEEK', p.created_at) AS DATE), e.platform, e.entity_id,
+             d.display_name, e.category, COALESCE(ct.content_type, 'other')
+    """
+)
+
+spark.sql(
+    f"""
+    CREATE OR REPLACE TABLE {ns}.`gold_entity_adoption`
+    COMMENT 'Entity mentions next to GitHub adoption for watched repos, side by side. Mention counts are unvalidated rule output; no ranking or correlation is implied.'
+    AS
+    WITH latest_post AS (
+      SELECT tenant_id, MAX(created_at) AS latest_created_at
+      FROM {ns}.`silver_social_posts`
+      WHERE source_id NOT LIKE 'demo-%'
+      GROUP BY tenant_id
+    ),
+    mentions AS (
+      SELECT
+        e.tenant_id,
+        e.entity_id,
+        COUNT(DISTINCT CASE WHEN p.created_at > latest_post.latest_created_at - INTERVAL 7 DAYS THEN e.post_id END) AS mentions_7d,
+        COUNT(DISTINCT CASE WHEN p.created_at > latest_post.latest_created_at - INTERVAL 30 DAYS THEN e.post_id END) AS mentions_30d
+      FROM {ns}.`silver_post_entities` e
+      JOIN {ns}.`silver_social_posts` p
+        ON p.tenant_id = e.tenant_id AND p.platform = e.platform AND p.post_id = e.post_id
+      JOIN latest_post ON latest_post.tenant_id = e.tenant_id
+      GROUP BY e.tenant_id, e.entity_id
+    )
+    SELECT
+      d.tenant_id,
+      d.entity_id,
+      d.display_name,
+      d.category,
+      d.github_repo,
+      COALESCE(mentions.mentions_7d, 0) AS mentions_7d,
+      COALESCE(mentions.mentions_30d, 0) AS mentions_30d,
+      r.latest_snapshot_date,
+      r.stars,
+      r.forks,
+      r.stars_growth_7d,
+      r.forks_growth_7d,
+      r.stars_growth_30d,
+      r.forks_growth_30d
+    FROM {ns}.`control_tech_entities` d
+    LEFT JOIN mentions ON mentions.tenant_id = d.tenant_id AND mentions.entity_id = d.entity_id
+    LEFT JOIN {ns}.`gold_repo_adoption` r
+      ON r.tenant_id = d.tenant_id AND d.github_repo <> '' AND r.repo_full_name = d.github_repo
+    WHERE d.enabled AND d.dictionary_version = '{dictionary_version}'
     """
 )
 
@@ -985,8 +1219,13 @@ for table_name in (
     "bronze_social_posts",
     "bronze_social_trends",
     "silver_social_posts",
+    "silver_post_entities",
+    "silver_post_content_type",
     "silver_repo_activity",
     "gold_repo_adoption",
+    "gold_content_type_weekly",
+    "gold_entity_weekly",
+    "gold_entity_adoption",
     "gold_content_performance",
     "gold_creator_performance",
     "gold_trending_topics",
