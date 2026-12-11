@@ -102,9 +102,10 @@ used when a run does not refresh (`refresh_data=false`) and for local builds.
 
 - **Collectors:** update the repo variable `PIPELINE_STATUS_URL` to
   `<site>/api/pipeline-status`. Until then, status heartbeats keep going to the
-  OpenAI Sites copy.
+  old copy.
 - **Old site:** the `chatgpt.site` URL stops matching `main` once you stop
-  publishing there. Update any links you have shared.
+  publishing there. Update any links you have shared. The repo no longer holds
+  `.openai/hosting.json`; delete the old project in the Codex app.
 - **D1 data:** the new database starts empty. `pipeline_status` refills on the
   next collector run; nothing else is stored in it.
 
