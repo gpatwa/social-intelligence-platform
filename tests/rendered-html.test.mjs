@@ -320,3 +320,15 @@ test("the advisor score is labelled illustrative and llms.txt lists every page",
     assert.ok(llms.includes(`https://signals.koraiq.dev/${path}`), path);
   }
 });
+
+test("the deploy smoke test looks for text the home page really renders", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const workflow = await readFile(
+    new URL("../.github/workflows/site-deploy-cloudflare.yml", import.meta.url),
+    "utf8",
+  );
+  const marker = workflow.match(/grep -q "([^"$]+)" <<<"\$\{body\}"/)?.[1];
+  assert.ok(marker, "smoke test marker found");
+  const html = await (await render()).text();
+  assert.ok(html.includes(marker), marker);
+});

@@ -128,7 +128,7 @@ jobs:
         if: ${{ env.SITE_URL != '' }}
         run: |
           body="$(curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "${SITE_URL}")"
-          grep -q "Recent evidence, grouped by pilot topic" <<<"${body}" \
+          grep -q "Topics in the last 30 days" <<<"${body}" \
             || { echo "::error::expected hero text is missing"; exit 1; }
           for stale in "Discovery and serving are live" "Latest verified delivery" "dbc-b8672746"; do
             if grep -q "${stale}" <<<"${body}"; then
