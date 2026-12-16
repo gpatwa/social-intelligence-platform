@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const plexSans = IBM_Plex_Sans({
+  variable: "--font-sans",
+  weight: ["400", "500", "600"],
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-mono",
+  weight: ["400"],
   subsets: ["latin"],
 });
 
 // The one public address. The workers.dev copy and local runs must not compete
-// with it in search results, so they get a noindex tag and this canonical link.
+// with it in search results, so they get a noindex tag. Each route sets its own
+// canonical link on this origin in its page metadata.
 const canonicalOrigin = "https://signals.koraiq.dev";
 
 const title = "Social Intelligence — Enterprise AI Builder Intelligence";
@@ -39,7 +42,6 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(origin),
     title,
     description,
-    alternates: { canonical: `${canonicalOrigin}/` },
     robots: isCanonicalHost
       ? { index: true, follow: true }
       : { index: false, follow: false },
@@ -76,7 +78,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
+      <body className={`${plexSans.variable} ${plexMono.variable}`}>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

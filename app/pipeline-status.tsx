@@ -58,85 +58,90 @@ export function PipelineStatusPanel() {
   }, []);
 
   const tone = useMemo(() => {
-    if (snapshot.operationalStatus === "HEALTHY") return "healthy";
-    if (snapshot.operationalStatus === "LOADING") return "loading";
-    if (snapshot.operationalStatus === "STALE") return "stale";
-    return "degraded";
+    if (snapshot.operationalStatus === "HEALTHY") return "ok";
+    if (snapshot.operationalStatus === "STALE" || snapshot.operationalStatus === "QUOTA_GUARD") return "warn";
+    if (snapshot.operationalStatus === "DEGRADED") return "bad";
+    return "none";
   }, [snapshot.operationalStatus]);
 
   const completedLabel = snapshot.completedAt
     ? new Intl.DateTimeFormat("en-US", {
         month: "short",
         day: "numeric",
+        year: "numeric",
         hour: "numeric",
         minute: "2-digit",
         timeZoneName: "short",
       }).format(new Date(snapshot.completedAt))
     : "Waiting for first heartbeat";
 
-  const statusLabel = snapshot.operationalStatus.replaceAll("_", " ");
+  const statusWords = snapshot.operationalStatus.replaceAll("_", " ").toLowerCase();
+  const statusLabel = statusWords.charAt(0).toUpperCase() + statusWords.slice(1);
+
+  // A failed run must never be presented as the last successful one.
+  const lastRun = !snapshot.available
+    ? "Last successful run: none reported"
+    : snapshot.status === "SUCCESS"
+      ? `Last successful run: ${completedLabel}`
+      : `Latest run did not succeed: ${completedLabel}`;
 
   return (
-    <section className="pipeline-status-section" id="status">
-      <div className="pipeline-status-heading">
-        <div>
-          <p className="section-kicker">Live operations</p>
-          <h2>Pipeline status, without the guesswork.</h2>
-        </div>
-        <div className={`status-badge ${tone}`}>
-          <span aria-hidden="true" />
+    <section className="ds-section" id="status" aria-labelledby="status-title">
+      <h2 id="status-title">Pipeline status</h2>
+
+      <div className="ds-status-strip">
+        <span className="ds-status-state" role="status">
+          <i className={`ds-dot ds-dot-${tone}`} aria-hidden="true" />
           {refreshing ? "Refreshing" : statusLabel}
-        </div>
+        </span>
+        <span>{lastRun}</span>
+        <span>YouTube · {refreshing ? "loading" : formatAge(snapshot.runAgeMinutes)}</span>
       </div>
 
-      <div className="status-command-center">
-        <div className="status-summary">
-          <span className="status-source">{snapshot.source}</span>
-          <strong role="status">{snapshot.available ? "Latest run received" : refreshing ? "Loading…" : "No collector report yet"}</strong>
-          <p>
-            {snapshot.available
-              ? `Completed ${completedLabel}. The public projection refreshes every minute.`
-              : snapshot.message}
-          </p>
-        </div>
-
-        <div className="status-metric-grid">
-          <article>
-            <span>Events emitted</span>
-            <strong>{formatMetric(snapshot.eventsEmitted)}</strong>
-            <small>latest collection run</small>
-          </article>
-          <article>
-            <span>Videos discovered</span>
-            <strong>{formatMetric(snapshot.videosDiscovered)}</strong>
-            <small>public source objects</small>
-          </article>
-          <article>
-            <span>Search headroom</span>
-            <strong>{formatMetric(snapshot.searchCallsRemaining)}</strong>
-            <small>calls remaining today</small>
-          </article>
-          <article>
-            <span>Core headroom</span>
-            <strong>{formatMetric(snapshot.coreUnitsRemaining)}</strong>
-            <small>quota units remaining</small>
-          </article>
-        </div>
-      </div>
-
-      <p className="status-scope">
+      <p className="ds-source">
         Only the YouTube collector reports here today. X and GitHub runs are not part of this panel.
       </p>
 
-      <div className="status-flow" aria-label="Pipeline stage health">
-        <StatusStage label="Collect" detail="YouTube API" state={snapshot.status} />
-        <i aria-hidden="true">→</i>
-        <StatusStage label="Land" detail="Databricks volume" state={snapshot.available ? "SUCCESS" : "PENDING"} />
-        <i aria-hidden="true">→</i>
-        <StatusStage label="Measure" detail="Gold operations" state={snapshot.operationalStatus} />
-        <i aria-hidden="true">→</i>
-        <StatusStage label="Publish" detail="Safe status view" state={snapshot.available ? "SUCCESS" : "PENDING"} />
-      </div>
+      <details className="ds-details">
+        <summary>Run details</summary>
+        <p>
+          {snapshot.available
+            ? `Latest run received. Completed ${completedLabel}. The public projection refreshes every minute.`
+            : snapshot.message}
+        </p>
+
+        <dl className="ds-stats">
+          <div>
+            <dt>Events emitted</dt>
+            <dd>{formatMetric(snapshot.eventsEmitted)}</dd>
+            <dd className="ds-stat-note">latest collection run</dd>
+          </div>
+          <div>
+            <dt>Videos discovered</dt>
+            <dd>{formatMetric(snapshot.videosDiscovered)}</dd>
+            <dd className="ds-stat-note">public source objects</dd>
+          </div>
+          <div>
+            <dt>Search headroom</dt>
+            <dd>{formatMetric(snapshot.searchCallsRemaining)}</dd>
+            <dd className="ds-stat-note">calls remaining today</dd>
+          </div>
+          <div>
+            <dt>Core headroom</dt>
+            <dd>{formatMetric(snapshot.coreUnitsRemaining)}</dd>
+            <dd className="ds-stat-note">quota units remaining</dd>
+          </div>
+        </dl>
+
+        <ol className="ds-stages" aria-label="Pipeline stage health">
+          <StatusStage label="Collect" detail="YouTube API" state={snapshot.status} />
+          <StatusStage label="Land" detail="Databricks volume" state={snapshot.available ? "SUCCESS" : "PENDING"} />
+          <StatusStage label="Measure" detail="Gold operations" state={snapshot.operationalStatus} />
+          <StatusStage label="Publish" detail="Safe status view" state={snapshot.available ? "SUCCESS" : "PENDING"} />
+        </ol>
+
+        <p className="ds-source">Source: {snapshot.source}.</p>
+      </details>
     </section>
   );
 }
@@ -144,14 +149,20 @@ export function PipelineStatusPanel() {
 function StatusStage({ label, detail, state }: { label: string; detail: string; state: string }) {
   const isGood = state === "SUCCESS" || state === "HEALTHY";
   return (
-    <div className="status-stage">
-      <span className={isGood ? "stage-dot good" : "stage-dot"} aria-hidden="true" />
-      <div>
-        <strong>{label}</strong>
-        <small>{detail}</small>
-      </div>
-    </div>
+    <li>
+      <i className={isGood ? "ds-dot ds-dot-ok" : "ds-dot ds-dot-none"} aria-hidden="true" />
+      <b>{label}</b>
+      <span>{detail}</span>
+      <span>{isGood ? "OK" : "Not confirmed"}</span>
+    </li>
   );
+}
+
+function formatAge(minutes?: number) {
+  if (typeof minutes !== "number") return "no report";
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 48 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  return `${Math.floor(minutes / 1440)} days ago`;
 }
 
 function formatMetric(value?: number) {

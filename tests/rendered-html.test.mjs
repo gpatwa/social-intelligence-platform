@@ -13,13 +13,13 @@ async function listDirectoryIfPresent(url) {
   }
 }
 
-async function render() {
+async function render(path = "/") {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
 
   return worker.fetch(
-    new Request("https://social-intelligence.example/", {
+    new Request(`https://social-intelligence.example${path}`, {
       headers: {
         accept: "text/html",
         host: "social-intelligence.example",
@@ -55,10 +55,11 @@ test("server-renders the Social Intelligence landing page", async () => {
     html,
     /<title>Social Intelligence — Enterprise AI Builder Intelligence<\/title>/i,
   );
-  assert.match(html, /Find the signal\./);
-  assert.match(html, /Shape what(?:’|&#x27;)s next\./);
-  // The hero shows real, dated evidence and says what has not happened yet.
-  assert.match(html, /Recent evidence, grouped by pilot topic\./);
+  assert.match(html, /Signals on AI-agent stacks from YouTube, X and GitHub/);
+  assert.match(html, /GitHub releases, 30 days/);
+  assert.doesNotMatch(html, /Shape what/);
+  // The evidence section shows real, dated evidence and says what has not happened yet.
+  assert.match(html, /Latest evidence/);
   assert.match(html, /Static snapshot/);
   assert.match(html, /Snapshot from \d{1,2} \w{3} \d{4}/);
   assert.match(html, /none approved yet/);
@@ -66,13 +67,12 @@ test("server-renders the Social Intelligence landing page", async () => {
   assert.match(html, /about 55% primary accuracy on a sealed test set of 120 posts/);
   assert.match(html, /href="https:\/\/(x\.com|www\.youtube\.com)\//);
   assert.match(html, /Staging pilot/);
-  // Sample workspace items carry no scores, and the status panel says what it covers.
-  assert.match(html, /Illustrative examples from the pilot brief, not scored\./);
+  // No sample scores, and the status panel says what it covers.
   assert.doesNotMatch(html, /<span>(91|86|82|84)<\/span>/);
   assert.match(html, /Only the YouTube collector reports here today\./);
   assert.doesNotMatch(html, /Telemetry connection pending/);
   // Early read per topic and channel: labelled as a static, rule-labelled snapshot.
-  assert.match(html, /Which topics to listen to first\./);
+  assert.match(html, /Topics in the last 30 days/);
   assert.match(html, /\d+ of \d+ YouTube videos \(\d+%\) matched governance and security or reliability/);
   assert.match(html, /\d+ of \d+ videos/);
   assert.match(html, /\d+ of \d+ posts/);
@@ -85,36 +85,64 @@ test("server-renders the Social Intelligence landing page", async () => {
   assert.match(html, /href="https:\/\/github\.com\/[\w.-]+\/[\w.-]+"/);
   assert.match(html, /Reset on GitHub/);
   assert.match(html, /Ordered by stars, not ranked/);
-  assert.match(html, /Pipeline status, without the guesswork/);
+  assert.match(html, /<h2 id="status-title">Pipeline status<\/h2>/);
   assert.match(html, /Databricks · gold_connector_operations/);
-  assert.match(html, /Google quota/);
-  assert.match(html, /Control plane/);
-  assert.match(html, /Data plane/);
-  assert.match(html, /Experience plane/);
-  assert.match(html, /From “what is trending\?” to “what should we fund next\?”/);
-  assert.match(html, /Opportunity/);
-  assert.match(html, /Recommendation/);
-  assert.match(html, /Experiment/);
-  assert.match(html, /Campaign intelligence/);
-  assert.match(html, /Databricks governs the decision\. Snowflake makes it measurable\./);
-  assert.match(html, /Open BA query pack/);
-  assert.match(html, /Agent Stack Advisor/);
-  assert.match(html, /Start with the outcome\. Earn the autonomy\./);
-  assert.match(html, /Deterministic document workflow/);
-  assert.match(html, /No provisioning\. No credentials\. No automatic spend\./);
-  assert.match(html, /Internal Pilot Workspace/);
-  assert.match(html, /From ranked evidence to a seven-day decision\./);
-  assert.match(html, /Open source/);
-  assert.match(html, /no sample post is fabricated/);
+  // Before any telemetry arrives the status strip claims no success.
+  assert.match(html, /Last successful run: none reported/);
+  assert.doesNotMatch(html, />Healthy</);
+  assert.match(html, /href="\/how-it-works"/);
+  assert.match(html, /href="\/pilot"/);
   assert.match(
     html,
     /https:\/\/social-intelligence\.example\/og-agent-stack\.png/,
   );
 });
 
-test("makes no typed claim about live state, fixed metrics or the internal workspace", async () => {
-  const response = await render();
+test("server-renders the how-it-works page", async () => {
+  const response = await render("/how-it-works");
+  assert.equal(response.status, 200);
   const html = await response.text();
+  assert.match(html, /<title>How it works — Social Intelligence<\/title>/);
+  assert.match(html, /Google quota/);
+  assert.match(html, /Control plane/);
+  assert.match(html, /Data plane/);
+  assert.match(html, /Experience plane/);
+  assert.match(html, /Decision steps/);
+  assert.match(html, /Opportunity/);
+  assert.match(html, /Recommendation/);
+  assert.match(html, /Experiment/);
+  assert.match(html, /Campaign intelligence/);
+  assert.match(html, /Analyst serving in Snowflake/);
+  assert.match(html, /Open BA query pack/);
+  assert.match(html, /Human approval before activation/);
+  assert.match(html, /No automatic ad spend/);
+  assert.match(html, /Needs authorization/);
+  assert.match(html, /Approval pending/);
+  assert.match(html, /id="pilot"/);
+});
+
+test("server-renders the pilot tools page", async () => {
+  const response = await render("/pilot");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<title>Pilot tools — Social Intelligence<\/title>/);
+  assert.match(html, /Agent Stack Advisor/);
+  assert.match(html, /Deterministic document workflow/);
+  assert.match(html, /No provisioning\. No credentials\. No automatic spend\./);
+  assert.match(html, /Internal Pilot Workspace/);
+  assert.match(html, /Open source/);
+  assert.match(html, /no sample post is fabricated/);
+  // Sample workspace items carry no scores.
+  assert.match(html, /Illustrative examples from the pilot brief, not scored\./);
+  assert.doesNotMatch(html, /<span>(91|86|82|84)<\/span>/);
+  assert.match(html, /Human approval before external action/);
+});
+
+test("makes no typed claim about live state, fixed metrics or the internal workspace", async () => {
+  const pages = await Promise.all(
+    ["/", "/how-it-works", "/pilot"].map(async (path) => (await render(path)).text()),
+  );
+  const html = pages.join("\n");
   // Status words come from the computed status panel, never from page copy.
   for (const claim of [
     /Operational/,
@@ -218,29 +246,42 @@ test("fails closed when the metrics table is not initialized", async () => {
   });
 });
 
-test("primary navigation follows page order and has a menu button", async () => {
-  const html = await (await render()).text();
-  const nav = html.match(/<nav[^>]*id="site-nav-links"[\s\S]*?<\/nav>/)?.[0] ?? "";
-  const hrefs = [...nav.matchAll(/href="(#[a-z]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(hrefs, [
-    "#topics",
-    "#adoption",
-    "#status",
-    "#decision",
-    "#workspace",
-    "#advisor",
-    "#serving",
-    "#architecture",
-    "#readiness",
-  ]);
-  // Every nav target exists on the page, in the same order.
-  let last = -1;
-  for (const href of hrefs) {
-    const at = html.search(new RegExp(`id="${href.slice(1)}"`));
-    assert.ok(at > last, `${href} missing or out of order`);
-    last = at;
+test("primary navigation is shared, follows page order and has a menu button", async () => {
+  for (const path of ["/", "/how-it-works", "/pilot"]) {
+    const html = await (await render(path)).text();
+    const nav = html.match(/<nav[^>]*id="site-nav-links"[\s\S]*?<\/nav>/)?.[0] ?? "";
+    const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(hrefs, ["/#topics", "/#adoption", "/#evidence", "/#status", "/how-it-works", "/pilot"], path);
+    assert.match(html, /<button[^>]*class="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav-links"/);
+    assert.match(html, /href="#main"[^>]*>Skip to main content/);
+    assert.match(html, /<main[^>]*id="main"/);
+    assert.match(html, /Plan a pilot/);
+    assert.match(html, /View the source/);
+    if (path === "/") {
+      // Every section target exists on the home page, in the same order.
+      let last = -1;
+      for (const href of hrefs.filter((h) => h.startsWith("/#"))) {
+        const at = html.search(new RegExp(`id="${href.slice(2)}"`));
+        assert.ok(at > last, `${href} missing or out of order`);
+        last = at;
+      }
+    } else {
+      assert.match(nav, new RegExp(`<a(?=[^>]*href="${path}")(?=[^>]*aria-current="page")`));
+    }
   }
-  assert.match(html, /<button[^>]*class="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav-links"/);
+});
+
+test("gives each route its own canonical link and description", async () => {
+  const descriptions = new Set();
+  const paths = ["/", "/how-it-works", "/pilot", "/privacy", "/terms", "/data-deletion"];
+  for (const path of paths) {
+    const html = await (await render(path)).text();
+    const canonicals = [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(canonicals, [`https://signals.koraiq.dev${path}`], path);
+    assert.match(html, /<meta name="robots" content="noindex, nofollow"\/>/, path);
+    descriptions.add(html.match(/<meta name="description" content="([^"]+)"/)?.[1]);
+  }
+  assert.equal(descriptions.size, paths.length);
 });
 
 test("is discoverable on the canonical host and hidden on any other host", async () => {
@@ -262,10 +303,20 @@ test("public discovery files point at the canonical host", async () => {
   assert.match(robots, /Sitemap: https:\/\/signals\.koraiq\.dev\/sitemap\.xml/);
   assert.match(robots, /Disallow: \/api\//);
   const sitemap = await read("sitemap.xml");
-  for (const path of ["", "privacy", "terms", "data-deletion"]) {
+  for (const path of ["", "how-it-works", "pilot", "privacy", "terms", "data-deletion"]) {
     assert.ok(sitemap.includes(`<loc>https://signals.koraiq.dev/${path}</loc>`), path);
   }
   const llms = await read("llms.txt");
   assert.match(llms, /^# Social Intelligence/);
   assert.match(llms, /about 55% primary accuracy/);
+});
+
+test("the advisor score is labelled illustrative and llms.txt lists every page", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const advisor = await readFile(new URL("../app/agent-stack-advisor.tsx", import.meta.url), "utf8");
+  assert.match(advisor, /illustrative fit score, fixed rule/);
+  const llms = await readFile(new URL("../public/llms.txt", import.meta.url), "utf8");
+  for (const path of ["how-it-works", "pilot"]) {
+    assert.ok(llms.includes(`https://signals.koraiq.dev/${path}`), path);
+  }
 });
