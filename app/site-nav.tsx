@@ -2,27 +2,28 @@
 
 import { useEffect, useState } from "react";
 
-// Links follow the order of the sections on the page.
+// Home section links follow the order of the sections on the page. They are
+// written as /#id so they also work from the other pages.
 export const siteNavLinks = [
-  { href: "#topics", label: "Topics" },
-  { href: "#adoption", label: "Adoption" },
-  { href: "#status", label: "Live status" },
-  { href: "#decision", label: "Decision engine" },
-  { href: "#workspace", label: "Pilot workspace" },
-  { href: "#advisor", label: "Stack advisor" },
-  { href: "#serving", label: "Serving" },
-  { href: "#architecture", label: "Architecture" },
-  { href: "#readiness", label: "Readiness" },
+  { href: "/#topics", label: "Topics" },
+  { href: "/#adoption", label: "Adoption" },
+  { href: "/#evidence", label: "Evidence" },
+  { href: "/#status", label: "Status" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/pilot", label: "Pilot tools" },
 ] as const;
 
-export function SiteNav() {
+export type SitePage = "home" | "how-it-works" | "pilot";
+
+export function SiteNav({ page }: { page: SitePage }) {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
 
-  // Mark the section nearest the top of the screen as the current one.
+  // On the home page, mark the section nearest the top of the screen.
   useEffect(() => {
+    if (page !== "home") return;
     const sections = siteNavLinks
-      .map((link) => document.getElementById(link.href.slice(1)))
+      .map((link) => document.getElementById(link.href.split("#")[1] ?? ""))
       .filter((el): el is HTMLElement => el !== null);
     if (sections.length === 0) return;
     let frame = 0;
@@ -46,7 +47,7 @@ export function SiteNav() {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
     };
-  }, []);
+  }, [page]);
 
   // Esc closes the menu.
   useEffect(() => {
@@ -83,7 +84,13 @@ export function SiteNav() {
           <a
             key={link.href}
             href={link.href}
-            aria-current={current === link.href.slice(1) ? "true" : undefined}
+            aria-current={
+              link.href === `/${page}`
+                ? "page"
+                : page === "home" && current !== null && link.href === `/#${current}`
+                  ? "true"
+                  : undefined
+            }
             onClick={() => setOpen(false)}
           >
             {link.label}

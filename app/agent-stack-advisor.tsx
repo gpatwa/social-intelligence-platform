@@ -105,20 +105,16 @@ export function AgentStackAdvisor() {
   }, [workflow, integration, risk, cloud, personalization]);
 
   return (
-    <section className="section advisor-section" id="advisor">
-      <div className="advisor-intro">
-        <p className="section-kicker">Agent Stack Advisor</p>
-        <h2>Start with the outcome. Earn the autonomy.</h2>
-        <p>
-          Describe one business workflow. Get an automation-first architecture,
-          implementation stack, control model, and success metric—before buying
-          another agent platform.
-        </p>
-      </div>
+    <section className="ds-section" id="advisor" aria-labelledby="advisor-title">
+      <h2 id="advisor-title">Agent Stack Advisor</h2>
+      <p className="ds-caption">
+        Describe one business workflow. Get an automation-first architecture,
+        implementation stack, control model, and success metric.
+      </p>
 
-      <div className="advisor-workbench">
-        <form className="advisor-controls" aria-label="Agent stack constraints">
-          <div className="advisor-control-heading">
+      <div className="ds-workbench">
+        <form className="ds-form" aria-label="Agent stack constraints">
+          <div className="ds-panel-title">
             <span>01 · Define the work</span>
             <strong>Four constraints. One opinionated blueprint.</strong>
           </div>
@@ -161,33 +157,32 @@ export function AgentStackAdvisor() {
             </select>
           </label>
 
-          <label className="advisor-toggle">
+          <label className="ds-check">
             <input
               type="checkbox"
               checked={personalization}
               onChange={(event) => setPersonalization(event.target.checked)}
             />
-            <span aria-hidden="true" />
             Add persistent personalization
           </label>
-          <p className="advisor-form-note">No provisioning. No credentials. No automatic spend.</p>
+          <p className="ds-source">No provisioning. No credentials. No automatic spend.</p>
         </form>
 
-        <div className="advisor-result" aria-live="polite">
-          <div className="advisor-result-top">
+        <div className="ds-output" aria-live="polite">
+          <div className="ds-output-top">
             <div>
               <span>02 · Recommended pattern</span>
               <strong>{recommendation.blueprint.pattern}</strong>
             </div>
-            <div className="advisor-fit">
+            <div className="ds-fit">
               <b>{recommendation.score}</b>
-              <span>fit score</span>
+              <span>illustrative fit score, fixed rule</span>
             </div>
           </div>
           <h3>{recommendation.blueprint.name}</h3>
           <p>{recommendation.blueprint.summary}</p>
 
-          <div className="advisor-stack" aria-label="Recommended stack">
+          <div className="ds-pairs" aria-label="Recommended stack">
             {recommendation.stack.map((item) => (
               <div key={`${item.role}-${item.product}`}>
                 <span>{item.role}</span>
@@ -196,7 +191,7 @@ export function AgentStackAdvisor() {
             ))}
           </div>
 
-          <div className="advisor-result-bottom">
+          <div className="ds-pairs">
             <div>
               <span>Primary outcome</span>
               <strong>{recommendation.blueprint.metric}</strong>
@@ -209,7 +204,7 @@ export function AgentStackAdvisor() {
         </div>
       </div>
 
-      <div className="advisor-evidence">
+      <div className="ds-refs">
         <span>Evidence-linked · catalog v1.0 · reviewed August 2026</span>
         <div>
           <a href="https://docs.langchain.com/oss/python/langgraph/overview" target="_blank" rel="noreferrer">LangGraph ↗</a>

@@ -23,6 +23,8 @@
 ## Pages
 
 - [Home](https://signals.koraiq.dev/)
+- [How it works](https://signals.koraiq.dev/how-it-works)
+- [Pilot tools](https://signals.koraiq.dev/pilot)
 - [Privacy](https://signals.koraiq.dev/privacy)
 - [Terms](https://signals.koraiq.dev/terms)
 - [Data deletion](https://signals.koraiq.dev/data-deletion)

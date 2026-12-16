@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 type Workflow =
@@ -127,7 +128,7 @@ function Field({
   return (
     <label>
       <span>{label}</span>
-      <div className="pilot-number-field">
+      <div className="ds-number-field">
         <input
           type="number"
           min="0"
@@ -167,19 +168,16 @@ export function InternalPilotWorkspace() {
   }, [weeklyVolume, minutes, hourlyCost, baseline, target]);
 
   return (
-    <section className="section pilot-workspace-section" id="workspace">
-      <div className="pilot-workspace-heading">
-        <p className="section-kicker">Internal Pilot Workspace</p>
-        <h2>From ranked evidence to a seven-day decision.</h2>
-        <p>
-          Scope one workflow, inspect the source evidence, draw the automation
-          boundary, and agree on the outcome before anything can act.
-        </p>
-      </div>
+    <section className="ds-section" id="workspace" aria-labelledby="workspace-title">
+      <h2 id="workspace-title">Internal Pilot Workspace</h2>
+      <p className="ds-caption">
+        Scope one workflow, inspect the source evidence, and draw the automation
+        boundary. Agree on the outcome before anything can act.
+      </p>
 
-      <div className="pilot-workspace">
-        <form className="pilot-discovery" onSubmit={(event) => { event.preventDefault(); setGenerated(true); }}>
-          <div className="pilot-panel-title">
+      <div className="ds-workbench">
+        <form className="ds-form" onSubmit={(event) => { event.preventDefault(); setGenerated(true); }}>
+          <div className="ds-panel-title">
             <span>01 · Discovery lite</span>
             <strong>One owner. One outcome. One measurable workflow.</strong>
           </div>
@@ -194,34 +192,34 @@ export function InternalPilotWorkspace() {
           <Field label="Cases per week" value={weeklyVolume} onChange={setWeeklyVolume} />
           <Field label="Minutes per case" value={minutes} onChange={setMinutes} suffix="min" />
           <Field label="Loaded hourly cost" value={hourlyCost} onChange={setHourlyCost} suffix="USD" />
-          <div className="pilot-split-fields">
+          <div className="ds-split">
             <Field label="Baseline success" value={baseline} onChange={setBaseline} suffix="%" />
             <Field label="Target success" value={target} onChange={setTarget} suffix="%" />
           </div>
-          <button className="button pilot-generate" type="submit">
+          <button className="ds-btn ds-btn-primary" type="submit">
             Create seven-day staging plan <span aria-hidden="true">→</span>
           </button>
           <p>Synthetic or non-sensitive data · Draft and recommend only</p>
         </form>
 
-        <div className="pilot-output">
-          <div className="pilot-output-top">
+        <div className="ds-output">
+          <div className="ds-output-top">
             <div>
               <span>02 · Pilot artifact</span>
               <strong>{generated ? "Plan generated" : "Live working model"}</strong>
             </div>
-            <div className="pilot-mode"><i /> Internal staging</div>
+            <div className="ds-chip">Internal staging</div>
           </div>
 
-          <div className="pilot-economics" aria-label="Pilot baseline estimate">
+          <div className="ds-stats" aria-label="Pilot baseline estimate">
             <div><span>Monthly cases</span><strong>{economics.monthlyCases.toLocaleString()}</strong></div>
             <div><span>Baseline hours</span><strong>{economics.monthlyHours.toLocaleString()}</strong></div>
             <div><span>Capacity available</span><strong>{economics.hoursSaved.toLocaleString()}h</strong></div>
             <div><span>Estimated value</span><strong>${economics.capacityValue.toLocaleString()}</strong></div>
           </div>
-          <p className="pilot-assumption">Capacity value is an estimate, not booked revenue. Social evidence supports prioritization, not causation.</p>
+          <p className="ds-source">Capacity value is an estimate, not booked revenue. Social evidence supports prioritization, not causation.</p>
 
-          <div className="pilot-tabs" role="tablist" aria-label="Pilot artifact views">
+          <div className="ds-tabs" role="tablist" aria-label="Pilot artifact views">
             {(["evidence", "workflow", "plan", "review", "campaign", "scorecard"] as View[]).map((item) => (
               <button
                 type="button"
@@ -236,13 +234,13 @@ export function InternalPilotWorkspace() {
             ))}
           </div>
 
-          <div className="pilot-tab-panel" role="tabpanel" aria-live="polite">
+          <div className="ds-tab-panel" role="tabpanel" aria-live="polite">
             {view === "evidence" ? (
-              <div className="ranked-evidence-list">
-                <p className="evidence-live-note">Illustrative examples from the pilot brief, not scored. Real, dated evidence is in the snapshot at the top of the page.</p>
+              <div className="ds-evidence-list">
+                <p className="ds-source">Illustrative examples from the pilot brief, not scored. Real, dated evidence is in the <Link href="/#evidence">snapshot on the home page</Link>.</p>
                 {evidence.map((item) => (
                   <article key={item.rank}>
-                    <div className="evidence-rank"><b>{item.rank}</b><span>sample</span></div>
+                    <div className="ds-rank"><b>{item.rank}</b><span>sample</span></div>
                     <div>
                       <span>{item.platform} · {item.source}</span>
                       <h3>{item.title}</h3>
@@ -253,12 +251,12 @@ export function InternalPilotWorkspace() {
                     </a>
                   </article>
                 ))}
-                <p className="evidence-live-note"><i /> X posts populate from the next governed connector snapshot; no sample post is fabricated.</p>
+                <p className="ds-source">X posts populate from the next governed connector snapshot; no sample post is fabricated.</p>
               </div>
             ) : null}
 
             {view === "workflow" ? (
-              <div className="pilot-workflow-list">
+              <div className="ds-steps">
                 {workflows[workflow].map((step, index) => (
                   <article key={step.name}>
                     <b>{String(index + 1).padStart(2, "0")}</b>
@@ -270,7 +268,7 @@ export function InternalPilotWorkspace() {
             ) : null}
 
             {view === "plan" ? (
-              <div className="seven-day-list">
+              <div className="ds-days">
                 {sevenDays.map(([day, focus, exit]) => (
                   <article key={day}><b>{day}</b><strong>{focus}</strong><p>{exit}</p></article>
                 ))}
@@ -278,15 +276,15 @@ export function InternalPilotWorkspace() {
             ) : null}
 
             {view === "review" ? (
-              <div className="recommendation-review-demo">
-                <div className="review-demo-heading">
+              <div className="ds-review">
+                <div className="ds-review-heading">
                   <div>
                     <span>03 · Recommendation review</span>
                     <strong>{reviewRecorded ? "Decision captured locally" : "Choose a bounded decision"}</strong>
                   </div>
                   <em>Offline · cited · no external action</em>
                 </div>
-                <div className="review-candidates">
+                <div className="ds-candidates">
                   {rerankCandidates.map((candidate) => (
                     <label className={selectedCandidate === candidate.id ? "selected" : ""} key={candidate.id}>
                       <input
@@ -303,7 +301,7 @@ export function InternalPilotWorkspace() {
                     </label>
                   ))}
                 </div>
-                <div className="review-actions" role="group" aria-label="Recommendation review decision">
+                <div className="ds-review-actions" role="group" aria-label="Recommendation review decision">
                   {(["APPROVE", "EDIT", "REJECT"] as const).map((decision) => (
                     <button
                       type="button"
@@ -316,13 +314,13 @@ export function InternalPilotWorkspace() {
                   ))}
                   <button
                     type="button"
-                    className="button review-record"
+                    className="ds-btn ds-btn-secondary"
                     onClick={() => setReviewRecorded(true)}
                   >
                     Record staging decision <span aria-hidden="true">→</span>
                   </button>
                 </div>
-                <p className="review-demo-note">
+                <p className="ds-source">
                   {reviewRecorded
                     ? reviewDecision === "REJECT"
                       ? "Rejected drafts return to review. No handoff is created."
@@ -333,8 +331,8 @@ export function InternalPilotWorkspace() {
             ) : null}
 
             {view === "campaign" ? (
-              <div className="pilot-scorecard campaign-intelligence-demo">
-                <div className="scorecard-primary">
+              <div className="ds-scorecard">
+                <div className="ds-scorecard-primary">
                   <span>04 · Campaign Intelligence v1</span>
                   <strong>Control → treatment</strong>
                   <p>Turn an approved draft into a measurable test—without creating an audience, publishing creative, or spending budget.</p>
@@ -349,8 +347,8 @@ export function InternalPilotWorkspace() {
             ) : null}
 
             {view === "scorecard" ? (
-              <div className="pilot-scorecard">
-                <div className="scorecard-primary">
+              <div className="ds-scorecard">
+                <div className="ds-scorecard-primary">
                   <span>Primary outcome target (no pilot has run)</span>
                   <strong>{baseline}% → {target}%</strong>
                   <p>{economics.gain} point target improvement in success rate.</p>
@@ -367,7 +365,7 @@ export function InternalPilotWorkspace() {
         </div>
       </div>
 
-      <div className="pilot-guardrails">
+      <div className="ds-guardrails">
         <span>Staging boundary</span>
         <strong>Read only by default</strong>
         <strong>Human approval before external action</strong>
