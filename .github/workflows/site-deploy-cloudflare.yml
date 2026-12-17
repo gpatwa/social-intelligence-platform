@@ -124,12 +124,25 @@ jobs:
       - name: Sync ingest key secret
         run: printf '%s' "${PIPELINE_STATUS_INGEST_KEY}" | npx wrangler secret put PIPELINE_STATUS_INGEST_KEY --config deploy/cloudflare/wrangler.rendered.jsonc
 
+      # A new Worker version can take a short while to reach every edge, so the
+      # first fetch right after `wrangler deploy` may still return the previous
+      # page. Retry for up to about two minutes before failing.
       - name: Smoke test
         if: ${{ env.SITE_URL != '' }}
         run: |
-          body="$(curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "${SITE_URL}")"
-          grep -q "Topics in the last 30 days" <<<"${body}" \
-            || { echo "::error::expected hero text is missing"; exit 1; }
+          expected="Topics in the last 30 days"
+          body=""
+          for attempt in $(seq 1 12); do
+            body="$(curl -fsS --retry 3 --retry-delay 5 --retry-all-errors \
+              -H 'Cache-Control: no-cache' "${SITE_URL%/}/?smoke=${attempt}" || true)"
+            if grep -q "${expected}" <<<"${body}"; then
+              break
+            fi
+            echo "attempt ${attempt}: expected text not served yet, waiting 10 s"
+            sleep 10
+          done
+          grep -q "${expected}" <<<"${body}" \
+            || { echo "::error::expected hero text is missing after retries"; exit 1; }
           for stale in "Discovery and serving are live" "Latest verified delivery" "dbc-b8672746"; do
             if grep -q "${stale}" <<<"${body}"; then
               echo "::error::stale content present: ${stale}"
