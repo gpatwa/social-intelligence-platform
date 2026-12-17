@@ -2,153 +2,301 @@
   "adoption": [
     {
       "entityId": "mcp",
-      "forks": 12049,
-      "lastRelease": "2026-12-05",
-      "mentions30d": 51,
+      "forks": 12082,
+      "lastRelease": "2026-12-11",
+      "mentions30d": 200,
       "name": "Model Context Protocol",
       "releases30d": 4,
       "repo": "modelcontextprotocol/servers",
       "repoUrl": "https://github.com/modelcontextprotocol/servers",
-      "stars": 92701,
-      "starsGrowth30d": 794,
+      "stars": 92922,
+      "starsGrowth30d": 914,
       "starsReset": false
     },
     {
       "entityId": "crewai",
-      "forks": 9451,
-      "lastRelease": "2026-12-08",
-      "mentions30d": 4,
+      "forks": 9533,
+      "lastRelease": "2026-12-11",
+      "mentions30d": 12,
       "name": "CrewAI",
-      "releases30d": 7,
+      "releases30d": 6,
       "repo": "crewAIInc/crewAI",
       "repoUrl": "https://github.com/crewAIInc/crewAI",
-      "stars": 61672,
-      "starsGrowth30d": 945,
+      "stars": 61923,
+      "starsGrowth30d": 982,
       "starsReset": false
     },
     {
       "entityId": "langgraph",
-      "forks": 8001,
-      "lastRelease": "2026-12-10",
-      "mentions30d": 13,
+      "forks": 8067,
+      "lastRelease": "2026-12-16",
+      "mentions30d": 47,
       "name": "LangGraph",
-      "releases30d": 14,
+      "releases30d": 15,
       "repo": "langchain-ai/langgraph",
       "repoUrl": "https://github.com/langchain-ai/langgraph",
-      "stars": 46068,
-      "starsGrowth30d": 1314,
+      "stars": 46368,
+      "starsGrowth30d": 1380,
       "starsReset": false
     },
     {
       "entityId": "openai_agents_sdk",
-      "forks": 5199,
-      "lastRelease": "2026-12-09",
-      "mentions30d": 5,
+      "forks": 5249,
+      "lastRelease": "2026-12-14",
+      "mentions30d": 8,
       "name": "OpenAI Agents SDK",
-      "releases30d": 5,
+      "releases30d": 6,
       "repo": "openai/openai-agents-python",
       "repoUrl": "https://github.com/openai/openai-agents-python",
-      "stars": 31127,
-      "starsGrowth30d": 527,
+      "stars": 31277,
+      "starsGrowth30d": 585,
       "starsReset": false
     },
     {
       "entityId": "google_adk",
-      "forks": 4542,
+      "forks": 4567,
       "lastRelease": "2026-12-09",
-      "mentions30d": 2,
+      "mentions30d": 5,
       "name": "Google ADK",
-      "releases30d": 5,
+      "releases30d": 4,
       "repo": "google/adk-python",
       "repoUrl": "https://github.com/google/adk-python",
-      "stars": 22610,
-      "starsGrowth30d": 437,
+      "stars": 22676,
+      "starsGrowth30d": 449,
       "starsReset": false
     },
     {
       "entityId": "pydantic_ai",
-      "forks": 3425,
-      "lastRelease": "2026-12-09",
+      "forks": 3476,
+      "lastRelease": "2026-12-11",
       "mentions30d": 0,
       "name": "Pydantic AI",
       "releases30d": 5,
       "repo": "pydantic/pydantic-ai",
       "repoUrl": "https://github.com/pydantic/pydantic-ai",
-      "stars": 21622,
-      "starsGrowth30d": 500,
+      "stars": 21720,
+      "starsGrowth30d": 499,
       "starsReset": false
     },
     {
       "entityId": "microsoft_agent_framework",
-      "forks": 2681,
-      "lastRelease": "2026-12-08",
-      "mentions30d": 1,
+      "forks": 2693,
+      "lastRelease": "2026-12-15",
+      "mentions30d": 6,
       "name": "Microsoft Agent Framework",
       "releases30d": 3,
       "repo": "microsoft/agent-framework",
       "repoUrl": "https://github.com/microsoft/agent-framework",
-      "stars": 268,
+      "stars": 362,
       "starsGrowth30d": null,
       "starsReset": true
     }
   ],
-  "adoptionAsOf": "2026-12-10",
-  "asOf": "2026-12-11",
+  "adoptionAsOf": "2026-12-16",
+  "asOf": "2026-12-17",
   "evidence": [
     {
       "platform": "YouTube",
-      "published": "2026-12-11",
-      "topic": "Governance and security",
-      "url": "https://www.youtube.com/watch?v=HjDJD-wzUkA"
-    },
-    {
-      "platform": "YouTube",
-      "published": "2026-12-11",
-      "topic": "Reliability",
-      "url": "https://www.youtube.com/watch?v=vgUkEo3IEWs"
-    },
-    {
-      "platform": "YouTube",
-      "published": "2026-12-11",
+      "published": "2026-12-16",
       "topic": "Evals",
-      "url": "https://www.youtube.com/watch?v=Wv_r60zAd-k"
+      "url": "https://www.youtube.com/watch?v=0haE8xEMeSM"
+    },
+    {
+      "platform": "YouTube",
+      "published": "2026-12-16",
+      "topic": "Governance and security",
+      "url": "https://www.youtube.com/watch?v=epeZw647f6g"
+    },
+    {
+      "platform": "YouTube",
+      "published": "2026-12-14",
+      "topic": "Agent frameworks",
+      "url": "https://www.youtube.com/watch?v=jqRJYfaDUGs"
     }
   ],
   "topics": [
     {
       "id": "governance_security",
-      "xPosts": 28,
-      "youtubePosts": 95
+      "xPosts": 144,
+      "youtubePosts": 107
     },
     {
       "id": "reliability",
-      "xPosts": 3,
-      "youtubePosts": 52
+      "xPosts": 13,
+      "youtubePosts": 60
     },
     {
       "id": "evals",
-      "xPosts": 9,
-      "youtubePosts": 20
-    },
-    {
-      "github": "39 releases across 6 framework repos in 30 days",
-      "id": "framework",
-      "xPosts": 17,
-      "youtubePosts": 12
+      "xPosts": 68,
+      "youtubePosts": 33
     },
     {
       "github": "4 releases in the reference servers repo in 30 days",
       "id": "mcp",
-      "xPosts": 15,
-      "youtubePosts": 8
+      "xPosts": 77,
+      "youtubePosts": 17
+    },
+    {
+      "github": "39 releases across 6 framework repos in 30 days",
+      "id": "framework",
+      "xPosts": 67,
+      "youtubePosts": 13
     },
     {
       "id": "build_vs_buy",
-      "xPosts": 1,
-      "youtubePosts": 1
+      "xPosts": 3,
+      "youtubePosts": 0
     }
   ],
+  "weekly": {
+    "currentFrom": "2026-12-10",
+    "currentTo": "2026-12-16",
+    "platforms": {
+      "x": {
+        "comparable": false,
+        "current": {
+          "activeDays": 5,
+          "total": 755
+        },
+        "previous": {
+          "activeDays": 0,
+          "total": 0
+        },
+        "reason": "Previous 7 days have posts on only 0 of 7 days; Previous 7 days have only 0 posts (at least 20 needed)"
+      },
+      "youtube": {
+        "comparable": true,
+        "current": {
+          "activeDays": 7,
+          "total": 160
+        },
+        "previous": {
+          "activeDays": 7,
+          "total": 75
+        },
+        "reason": null
+      }
+    },
+    "previousFrom": "2026-12-03",
+    "previousTo": "2026-12-09",
+    "topics": [
+      {
+        "id": "governance_security",
+        "x": {
+          "call": null,
+          "changePoints": null,
+          "current": 144,
+          "currentShare": null,
+          "previous": 0,
+          "previousShare": null
+        },
+        "youtube": {
+          "call": "about the same",
+          "changePoints": 1.2,
+          "current": 66,
+          "currentShare": 41.2,
+          "previous": 30,
+          "previousShare": 40.0
+        }
+      },
+      {
+        "id": "reliability",
+        "x": {
+          "call": null,
+          "changePoints": null,
+          "current": 13,
+          "currentShare": null,
+          "previous": 0,
+          "previousShare": null
+        },
+        "youtube": {
+          "call": "about the same",
+          "changePoints": 2.5,
+          "current": 38,
+          "currentShare": 23.8,
+          "previous": 16,
+          "previousShare": 21.3
+        }
+      },
+      {
+        "id": "evals",
+        "x": {
+          "call": null,
+          "changePoints": null,
+          "current": 68,
+          "currentShare": null,
+          "previous": 0,
+          "previousShare": null
+        },
+        "youtube": {
+          "call": "up",
+          "changePoints": 8.3,
+          "current": 24,
+          "currentShare": 15.0,
+          "previous": 5,
+          "previousShare": 6.7
+        }
+      },
+      {
+        "id": "framework",
+        "x": {
+          "call": null,
+          "changePoints": null,
+          "current": 67,
+          "currentShare": null,
+          "previous": 0,
+          "previousShare": null
+        },
+        "youtube": {
+          "call": "too few to call",
+          "changePoints": -2.1,
+          "current": 1,
+          "currentShare": 0.6,
+          "previous": 2,
+          "previousShare": 2.7
+        }
+      },
+      {
+        "id": "mcp",
+        "x": {
+          "call": null,
+          "changePoints": null,
+          "current": 77,
+          "currentShare": null,
+          "previous": 0,
+          "previousShare": null
+        },
+        "youtube": {
+          "call": "up",
+          "changePoints": 4.1,
+          "current": 13,
+          "currentShare": 8.1,
+          "previous": 3,
+          "previousShare": 4.0
+        }
+      },
+      {
+        "id": "build_vs_buy",
+        "x": {
+          "call": null,
+          "changePoints": null,
+          "current": 3,
+          "currentShare": null,
+          "previous": 0,
+          "previousShare": null
+        },
+        "youtube": {
+          "call": "too few to call",
+          "changePoints": 0.0,
+          "current": 0,
+          "currentShare": 0.0,
+          "previous": 0,
+          "previousShare": 0.0
+        }
+      }
+    ]
+  },
   "window": "30 days",
-  "xTotal": 111,
-  "youtubeTotal": 264
+  "xTotal": 755,
+  "youtubeTotal": 305
 }

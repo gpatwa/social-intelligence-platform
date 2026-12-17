@@ -342,13 +342,17 @@ test("findings and angles say how they were made", async () => {
   assert.match(html, /not generated from the posts and are not tested/);
 });
 
-test("home page has a week-over-week section that falls back when the snapshot has no weekly data", async () => {
+test("home page has a week-over-week section with its rules and sources", async () => {
   const html = await (await render()).text();
   assert.match(html, /<h2 id="weekly-title">Week over week<\/h2>/);
   assert.match(html, /id="weekly"/);
   assert.ok(html.search(/id="topics"/) < html.search(/id="weekly"/));
   assert.ok(html.search(/id="weekly"/) < html.search(/id="angles"/));
-  // The committed snapshot JSON has no weekly key yet.
-  assert.match(html, /Week-over-week data is not available in this snapshot\./);
+  // Either the data tables or the plain fallback line, never silence.
+  assert.match(
+    html,
+    /Week-over-week data is not available in this snapshot\.|Last 7 days|Not enough data to compare/,
+  );
+  assert.match(html, /at least 5 of 7 days and at least 20 posts/);
   assert.doesNotMatch(html, /trending|momentum/i);
 });

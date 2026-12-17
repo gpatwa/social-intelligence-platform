@@ -178,6 +178,9 @@ def weekly_windows(as_of):
 
 def _window_problem(label, total, days):
     problems = []
+    if total == 0 and days == 0:
+        # One plain sentence instead of two zero-count complaints.
+        return [f"No posts in the {label.lower()}"]
     if days < MIN_ACTIVE_DAYS:
         problems.append(f"{label} have posts on only {days} of {WEEK_DAYS} days")
     if total < MIN_TOTAL:

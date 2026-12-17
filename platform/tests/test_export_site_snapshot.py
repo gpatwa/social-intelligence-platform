@@ -395,5 +395,11 @@ class HttpTests(unittest.TestCase):
         self.assertIn("dev.social_intelligence_dev.silver_social_posts", mod.build_queries("dev", "social_intelligence_dev")["totals"])
 
 
+class EmptyWindowReasonTests(unittest.TestCase):
+    def test_empty_window_gets_one_plain_sentence(self):
+        problems = mod._window_problem("Previous 7 days", 0, 0)
+        self.assertEqual(problems, ["No posts in the previous 7 days"])
+
+
 if __name__ == "__main__":
     unittest.main()
