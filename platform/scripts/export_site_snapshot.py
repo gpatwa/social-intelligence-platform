@@ -45,6 +45,13 @@ PLATFORM_LABELS = {"x": "X", "youtube": "YouTube"}
 URL_PREFIXES = {"X": "https://x.com/", "YouTube": "https://www.youtube.com/"}
 MAX_EVIDENCE = 3
 REPO_NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+AS_OF_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# Week-over-week rules: a window must meet both, per platform, to be compared.
+MIN_ACTIVE_DAYS = 5
+MIN_TOTAL = 20
+MIN_TOPIC_POSTS = 5  # below this in both windows a topic is "too few to call"
+CHANGE_POINTS = 3.0  # share change (percentage points) that counts as up or down
+WEEK_DAYS = 7
 
 
 class SnapshotError(RuntimeError):
@@ -148,10 +155,111 @@ def _build_adoption(rows):
     return items, (max(dates) if dates else None)
 
 
-def build_snapshot(totals, topic_counts, releases, candidates, as_of, adoption=None):
+def weekly_windows(as_of):
+    """Validate as_of (YYYY-MM-DD) and return the two 7-day windows.
+    Each window is [from, to) in SQL terms; *To dates here are inclusive."""
+    if not isinstance(as_of, str) or not AS_OF_PATTERN.match(as_of):
+        raise SnapshotError("as_of must be a YYYY-MM-DD date")
+    try:
+        end = dt.date.fromisoformat(as_of)
+    except ValueError:
+        raise SnapshotError("as_of must be a valid date") from None
+    one = dt.timedelta(days=1)
+    cur_from = end - dt.timedelta(days=WEEK_DAYS)
+    prev_from = end - dt.timedelta(days=2 * WEEK_DAYS)
+    return {
+        "asOf": end,
+        "currentFrom": cur_from,
+        "previousFrom": prev_from,
+        "currentTo": end - one,
+        "previousTo": cur_from - one,
+    }
+
+
+def _window_problem(label, total, days):
+    problems = []
+    if total == 0 and days == 0:
+        # One plain sentence instead of two zero-count complaints.
+        return [f"No posts in the {label.lower()}"]
+    if days < MIN_ACTIVE_DAYS:
+        problems.append(f"{label} have posts on only {days} of {WEEK_DAYS} days")
+    if total < MIN_TOTAL:
+        problems.append(f"{label} have only {total} posts (at least {MIN_TOTAL} needed)")
+    return problems
+
+
+def _build_weekly(weekly_rows, coverage_rows, as_of):
+    """weekly_rows: [(platform, topic_id, period, n)];
+    coverage_rows: [(platform, period, total, active_days)]."""
+    win = weekly_windows(as_of)
+    keys = ("youtube", "x")
+    periods = ("current", "previous")
+    cov = {k: {p: {"total": 0, "activeDays": 0} for p in periods} for k in keys}
+    for platform, period, total, days in coverage_rows or []:
+        k = str(platform).strip().lower()
+        p = str(period).strip().lower()
+        if k in cov and p in cov[k]:
+            cov[k][p]["total"] += _int_or_none(total) or 0
+            cov[k][p]["activeDays"] = max(cov[k][p]["activeDays"], _int_or_none(days) or 0)
+    counts = {t: {k: {p: 0 for p in periods} for k in keys} for t in TOPIC_IDS}
+    for platform, topic_id, period, n in weekly_rows or []:
+        k = str(platform).strip().lower()
+        p = str(period).strip().lower()
+        if topic_id in counts and k in cov and p in periods:
+            counts[topic_id][k][p] += _int_or_none(n) or 0
+
+    platforms = {}
+    for k in keys:
+        problems = _window_problem("Last 7 days", cov[k]["current"]["total"], cov[k]["current"]["activeDays"])
+        problems += _window_problem("Previous 7 days", cov[k]["previous"]["total"], cov[k]["previous"]["activeDays"])
+        platforms[k] = {
+            "comparable": not problems,
+            "reason": "; ".join(problems) if problems else None,
+            "current": cov[k]["current"],
+            "previous": cov[k]["previous"],
+        }
+
+    topics = []
+    for topic_id in TOPIC_IDS:
+        entry = {"id": topic_id}
+        for k in keys:
+            cur = counts[topic_id][k]["current"]
+            prev = counts[topic_id][k]["previous"]
+            item = {"current": cur, "previous": prev,
+                    "currentShare": None, "previousShare": None, "changePoints": None, "call": None}
+            if platforms[k]["comparable"]:
+                cs = round(cur / cov[k]["current"]["total"] * 100, 1)
+                ps = round(prev / cov[k]["previous"]["total"] * 100, 1)
+                change = round(cs - ps, 1)
+                if max(cur, prev) < MIN_TOPIC_POSTS:
+                    call = "too few to call"
+                elif change >= CHANGE_POINTS:
+                    call = "up"
+                elif change <= -CHANGE_POINTS:
+                    call = "down"
+                else:
+                    call = "about the same"
+                item.update(currentShare=cs, previousShare=ps, changePoints=change, call=call)
+            entry[k] = item
+        topics.append(entry)
+
+    return {
+        "currentFrom": win["currentFrom"].isoformat(),
+        "currentTo": win["currentTo"].isoformat(),
+        "previousFrom": win["previousFrom"].isoformat(),
+        "previousTo": win["previousTo"].isoformat(),
+        "platforms": platforms,
+        "topics": topics,
+    }
+
+
+def build_snapshot(totals, topic_counts, releases, candidates, as_of, adoption=None,
+                   weekly=None, weekly_coverage=None):
     """Pure. totals: [(platform, n)]; topic_counts: [(platform, topic_id, n)];
     releases: [(repo, n)]; candidates: [(platform, topic_id, date, url)];
-    adoption: optional rows from the "adoption" query."""
+    adoption: optional rows from the "adoption" query;
+    weekly / weekly_coverage: optional rows from the "weekly" and "weekly_coverage"
+    queries. The "weekly" key is added only when weekly is not None."""
     total_by = {"youtube": 0, "x": 0}
     for platform, n in totals:
         key = str(platform).strip().lower()
@@ -193,7 +301,7 @@ def build_snapshot(totals, topic_counts, releases, candidates, as_of, adoption=N
 
     adoption_items, adoption_as_of = _build_adoption(adoption)
 
-    return {
+    snapshot = {
         "asOf": as_of,
         "adoption": adoption_items,
         "adoptionAsOf": adoption_as_of,
@@ -203,6 +311,9 @@ def build_snapshot(totals, topic_counts, releases, candidates, as_of, adoption=N
         "topics": topics,
         "evidence": evidence,
     }
+    if weekly is not None:
+        snapshot["weekly"] = _build_weekly(weekly, weekly_coverage, as_of)
+    return snapshot
 
 
 # ----------------------------------------------------------------------- Databricks
@@ -249,7 +360,32 @@ def run_sql(host, token, warehouse_id, statement, sleep=time.sleep, clock=time.m
         resp = _request(f"{base}/api/2.0/sql/statements/{resp['statement_id']}", token)
 
 
-def build_queries(catalog, schema):
+def _weekly_queries(posts, nondemo, as_of):
+    win = weekly_windows(as_of)  # validates as_of; only the validated literal reaches SQL
+    end = f"DATE'{win['asOf'].isoformat()}'"
+    cur_from = f"DATE'{win['currentFrom'].isoformat()}'"
+    prev_from = f"DATE'{win['previousFrom'].isoformat()}'"
+    period = (
+        f"CASE WHEN created_at >= {cur_from} THEN 'current' ELSE 'previous' END"
+    )
+    where = (
+        f"WHERE platform IN ('youtube', 'x') AND {nondemo} "
+        f"AND created_at >= {prev_from} AND created_at < {end}"
+    )
+    return {
+        "weekly": (
+            f"SELECT platform, pilot_topic_primary, {period} AS period, COUNT(*) FROM {posts} "
+            f"{where} GROUP BY platform, pilot_topic_primary, {period}"
+        ),
+        "weekly_coverage": (
+            f"SELECT platform, {period} AS period, COUNT(*), "
+            f"COUNT(DISTINCT CAST(created_at AS DATE)) FROM {posts} "
+            f"{where} GROUP BY platform, {period}"
+        ),
+    }
+
+
+def build_queries(catalog, schema, as_of=None):
     _check_ident(catalog, "catalog")
     _check_ident(schema, "schema")
     posts = f"{catalog}.{schema}.silver_social_posts"
@@ -260,7 +396,9 @@ def build_queries(catalog, schema):
     topic_list = ", ".join(f"'{t}'" for t in TOPIC_IDS)
     adoption_t = f"{catalog}.{schema}.gold_entity_adoption"
     repo_t = f"{catalog}.{schema}.gold_repo_adoption"
+    weekly = _weekly_queries(posts, nondemo, as_of) if as_of is not None else {}
     return {
+        **weekly,
         "adoption": (
             f"SELECT e.entity_id, e.display_name, e.github_repo, e.mentions_30d, e.stars, e.forks, "
             f"e.stars_growth_30d, r.releases_30d, CAST(CAST(r.last_release_at AS DATE) AS STRING), "
@@ -304,13 +442,20 @@ def build_queries(catalog, schema):
 
 
 def export(host, token, warehouse_id, catalog, schema, as_of):
-    q = build_queries(catalog, schema)
+    q = build_queries(catalog, schema, as_of)
     totals = run_sql(host, token, warehouse_id, q["totals"])
     topics = run_sql(host, token, warehouse_id, q["topics"])
     releases = run_sql(host, token, warehouse_id, q["releases"])
     candidates = run_sql(host, token, warehouse_id, q["candidates"])
     adoption = run_sql(host, token, warehouse_id, q["adoption"])
-    return build_snapshot(totals, topics, releases, candidates, as_of, adoption=adoption)
+    extra = {}
+    try:
+        extra["weekly"] = run_sql(host, token, warehouse_id, q["weekly"])
+        extra["weekly_coverage"] = run_sql(host, token, warehouse_id, q["weekly_coverage"])
+    except SnapshotError as exc:
+        extra = {}
+        print(f"week-over-week queries failed ({exc}); exporting without the weekly key", file=sys.stderr)
+    return build_snapshot(totals, topics, releases, candidates, as_of, adoption=adoption, **extra)
 
 
 def main(argv=None):
