@@ -341,3 +341,14 @@ test("findings and angles say how they were made", async () => {
   assert.match(html, /Suggestions written by hand/);
   assert.match(html, /not generated from the posts and are not tested/);
 });
+
+test("home page has a week-over-week section that falls back when the snapshot has no weekly data", async () => {
+  const html = await (await render()).text();
+  assert.match(html, /<h2 id="weekly-title">Week over week<\/h2>/);
+  assert.match(html, /id="weekly"/);
+  assert.ok(html.search(/id="topics"/) < html.search(/id="weekly"/));
+  assert.ok(html.search(/id="weekly"/) < html.search(/id="angles"/));
+  // The committed snapshot JSON has no weekly key yet.
+  assert.match(html, /Week-over-week data is not available in this snapshot\./);
+  assert.doesNotMatch(html, /trending|momentum/i);
+});

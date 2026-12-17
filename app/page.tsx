@@ -12,6 +12,7 @@ import {
   formatCount,
   formatGrowth,
 } from "./data/adoption";
+import { formatWeeklyCell, formatWeeklyChange, weekly } from "./data/weekly";
 
 export const metadata: Metadata = {
   alternates: { canonical: "https://signals.koraiq.dev/" },
@@ -72,6 +73,14 @@ const findings = [
     fact: `${quiet.youtubePosts} of ${topicSignals.youtubeTotal} videos. A gap to write into, or a weak keyword rule: check before relying on it.`,
   },
 ];
+const weeklyPlatforms = [
+  { key: "youtube", name: "YouTube", unit: "videos" },
+  { key: "x", name: "X", unit: "posts" },
+] as const;
+const topicName = (id: string) => topicSignals.topics.find((t) => t.id === id)?.name ?? id;
+const weeklyRange = (from: string, to: string) =>
+  `${formatSnapshotDate(from)} to ${formatSnapshotDate(to)}`;
+
 // Written by hand as starting points. They are not generated from the posts.
 const angles: Record<string, string> = {
   governance_security: "A checklist for approving what an agent may do, with an audit trail example.",
@@ -223,6 +232,71 @@ export default function Home() {
               ))}
             </ul>
           </div>
+        </section>
+
+        <section className="ds-section" id="weekly" aria-labelledby="weekly-title">
+          <h2 id="weekly-title">Week over week</h2>
+          {weekly ? (
+            <>
+              <p className="ds-caption">
+                Posts per pilot topic in the last 7 days ({weeklyRange(weekly.currentFrom, weekly.currentTo)})
+                against the 7 days before ({weeklyRange(weekly.previousFrom, weekly.previousTo)}).
+              </p>
+              {weeklyPlatforms.map((platform) => {
+                const info = weekly.platforms[platform.key];
+                return (
+                  <div key={platform.key}>
+                    <h3>{platform.name}</h3>
+                    {info.comparable ? (
+                      <div className="ds-table-scroll">
+                        <table className="ds-table ds-table-numeric">
+                          <caption className="visually-hidden">
+                            {`${platform.name} ${platform.unit} per topic, last 7 days against the previous 7 days, to ${formatSnapshotDate(weekly.currentTo)}`}
+                          </caption>
+                          <thead>
+                            <tr>
+                              <th scope="col">Topic</th>
+                              <th scope="col">Last 7 days</th>
+                              <th scope="col">Previous 7 days</th>
+                              <th scope="col">Change</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {weekly.topics.map((topic) => {
+                              const item = topic[platform.key];
+                              return (
+                                <tr key={topic.id}>
+                                  <th scope="row">{topicName(topic.id)}</th>
+                                  <td>{formatWeeklyCell(item.current, item.currentShare)}</td>
+                                  <td>{formatWeeklyCell(item.previous, item.previousShare)}</td>
+                                  <td>{formatWeeklyChange(item)}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : (
+                      <p className="ds-caption">Not enough data to compare: {info.reason}.</p>
+                    )}
+                  </div>
+                );
+              })}
+              <p className="ds-source">
+                Source: Databricks silver_social_posts, last 7 days{" "}
+                {weeklyRange(weekly.currentFrom, weekly.currentTo)}, previous 7 days{" "}
+                {weeklyRange(weekly.previousFrom, weekly.previousTo)}. Share of all posts we collected on
+                that platform in the window.
+              </p>
+              <p className="ds-source">
+                A week is compared only if it has posts on at least 5 of 7 days and at least 20 posts;
+                collection gaps can change counts. Topic labels from keyword rules, about 55% accurate on
+                a sealed test.
+              </p>
+            </>
+          ) : (
+            <p className="ds-caption">Week-over-week data is not available in this snapshot.</p>
+          )}
         </section>
 
         <section className="ds-section" id="angles" aria-labelledby="angles-title">

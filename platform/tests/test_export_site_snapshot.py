@@ -179,6 +179,171 @@ class AdoptionTests(unittest.TestCase):
         self.assertIn("gold_entity_adoption", mod.build_queries("dev", "s")["adoption"])
 
 
+def cov(y_cur=(100, 7), y_prev=(100, 7), x_cur=(100, 7), x_prev=(100, 7)):
+    return [
+        ("youtube", "current", *y_cur), ("youtube", "previous", *y_prev),
+        ("x", "current", *x_cur), ("x", "previous", *x_prev),
+    ]
+
+
+class WeeklyTests(unittest.TestCase):
+    def build(self, weekly, coverage=None, **kw):
+        args = dict(totals=TOTALS, topic_counts=TOPICS, releases=RELEASES, candidates=CANDS,
+                    as_of="2026-12-11", weekly=weekly, weekly_coverage=cov() if coverage is None else coverage)
+        args.update(kw)
+        return mod.build_snapshot(**args)
+
+    def topic(self, snap, topic_id="mcp", platform="youtube"):
+        return next(t for t in snap["weekly"]["topics"] if t["id"] == topic_id)[platform]
+
+    def call(self, cur, prev, total_cur=100, total_prev=100):
+        rows = [("youtube", "mcp", "current", cur), ("youtube", "mcp", "previous", prev)]
+        snap = self.build(rows, cov(y_cur=(total_cur, 7), y_prev=(total_prev, 7)))
+        return self.topic(snap)
+
+    def test_absent_without_rows(self):
+        snap = mod.build_snapshot(TOTALS, TOPICS, RELEASES, CANDS, "2026-12-11")
+        self.assertNotIn("weekly", snap)
+        self.assertNotIn("weekly", self.build(None))
+
+    def test_windows_from_as_of(self):
+        w = self.build([])["weekly"]
+        self.assertEqual(
+            (w["currentFrom"], w["currentTo"], w["previousFrom"], w["previousTo"]),
+            ("2026-12-04", "2026-12-10", "2026-11-27", "2026-12-03"),
+        )
+        w = self.build([], as_of="2027-03-01")["weekly"]
+        self.assertEqual((w["currentFrom"], w["previousFrom"]), ("2027-02-22", "2027-02-15"))
+
+    def test_shape_and_order(self):
+        snap = self.build([("youtube", "mcp", "current", 10)])
+        self.assertEqual([t["id"] for t in snap["weekly"]["topics"]], mod.TOPIC_IDS)
+        self.assertEqual(set(snap["weekly"]["platforms"]), {"youtube", "x"})
+        self.assertEqual(snap["weekly"]["platforms"]["x"]["current"], {"total": 100, "activeDays": 7})
+        json.dumps(snap)
+
+    def test_shares_use_all_post_denominator(self):
+        # 100 total posts in the window, only 10 of them on a pilot topic.
+        item = self.call(10, 5, total_cur=200, total_prev=50)
+        self.assertEqual((item["currentShare"], item["previousShare"]), (5.0, 10.0))
+        self.assertEqual(item["changePoints"], -5.0)
+        self.assertEqual(item["call"], "down")
+
+    def test_share_rounding(self):
+        item = self.call(1, 1, total_cur=30, total_prev=30)
+        self.assertEqual(item["currentShare"], 3.3)
+
+    def test_calls(self):
+        self.assertEqual(self.call(20, 10)["call"], "up")
+        self.assertEqual(self.call(10, 20)["call"], "down")
+        self.assertEqual(self.call(10, 11)["call"], "about the same")
+        self.assertEqual(self.call(2, 4)["call"], "too few to call")
+
+    def test_boundary_three_points(self):
+        up = self.call(13, 10)
+        self.assertEqual((up["changePoints"], up["call"]), (3.0, "up"))
+        down = self.call(10, 13)
+        self.assertEqual((down["changePoints"], down["call"]), (-3.0, "down"))
+        near = self.call(12, 10)
+        self.assertEqual((near["changePoints"], near["call"]), (2.0, "about the same"))
+        self.assertEqual(self.call(10, 12)["changePoints"], -2.0)
+
+    def test_boundary_five_posts(self):
+        # Large change but max(current, previous) is 4: too few. At 5: called.
+        self.assertEqual(self.call(4, 0)["call"], "too few to call")
+        self.assertEqual(self.call(0, 4)["call"], "too few to call")
+        self.assertEqual(self.call(5, 0)["call"], "up")
+        self.assertEqual(self.call(0, 5)["call"], "down")
+
+    def test_missing_topic_rows_are_zero(self):
+        snap = self.build([])
+        item = self.topic(snap, "evals", "x")
+        self.assertEqual((item["current"], item["previous"], item["call"]), (0, 0, "too few to call"))
+
+    def test_not_comparable_low_active_days(self):
+        snap = self.build([("youtube", "mcp", "current", 10)], cov(y_prev=(100, 3)))
+        yt = snap["weekly"]["platforms"]["youtube"]
+        self.assertFalse(yt["comparable"])
+        self.assertEqual(yt["reason"], "Previous 7 days have posts on only 3 of 7 days")
+        item = self.topic(snap)
+        self.assertEqual((item["current"], item["currentShare"], item["previousShare"],
+                          item["changePoints"], item["call"]), (10, None, None, None, None))
+        # The other platform is still compared.
+        self.assertTrue(snap["weekly"]["platforms"]["x"]["comparable"])
+        self.assertIsNone(snap["weekly"]["platforms"]["x"]["reason"])
+        self.assertIsNotNone(self.topic(snap, platform="x")["call"])
+
+    def test_not_comparable_low_total(self):
+        snap = self.build([], cov(x_cur=(19, 7)))
+        x = snap["weekly"]["platforms"]["x"]
+        self.assertFalse(x["comparable"])
+        self.assertEqual(x["reason"], "Last 7 days have only 19 posts (at least 20 needed)")
+
+    def test_comparable_at_exact_minimums(self):
+        snap = self.build([], cov(y_cur=(20, 5), y_prev=(20, 5)))
+        self.assertTrue(snap["weekly"]["platforms"]["youtube"]["comparable"])
+        snap = self.build([], cov(y_cur=(20, 4)))
+        self.assertFalse(snap["weekly"]["platforms"]["youtube"]["comparable"])
+
+    def test_both_windows_failing_names_both(self):
+        snap = self.build([], cov(y_cur=(5, 2), y_prev=(100, 7)))
+        reason = snap["weekly"]["platforms"]["youtube"]["reason"]
+        self.assertIn("Last 7 days have posts on only 2 of 7 days", reason)
+        self.assertIn("Last 7 days have only 5 posts", reason)
+
+    def test_no_coverage_rows_not_comparable(self):
+        snap = self.build([], coverage=[])
+        self.assertFalse(snap["weekly"]["platforms"]["youtube"]["comparable"])
+
+    def test_as_of_validation(self):
+        for bad in ["2026-1-1", "2026-13-01", "2026-12-11'; DROP", "", "20261211", None, "2026-12-11 "]:
+            with self.assertRaises(mod.SnapshotError, msg=repr(bad)):
+                mod.weekly_windows(bad)
+            if bad is not None:  # None means "no weekly queries"
+                with self.assertRaises(mod.SnapshotError, msg=repr(bad)):
+                    mod.build_queries("dev", "s", bad)
+
+    def test_queries_use_only_validated_literals(self):
+        q = mod.build_queries("dev", "social_intelligence_dev", "2026-12-11")
+        for name in ("weekly", "weekly_coverage"):
+            sql = q[name]
+            self.assertNotIn("current_date", sql.lower())
+            self.assertIn("DATE'2026-12-11'", sql)
+            self.assertIn("DATE'2026-12-04'", sql)
+            self.assertIn("DATE'2026-11-27'", sql)
+            self.assertIn("created_at < DATE'2026-12-11'", sql)
+            self.assertIn("source_id NOT LIKE 'demo-%'", sql)
+            self.assertIn("platform IN ('youtube', 'x')", sql)
+            self.assertIn("dev.social_intelligence_dev.silver_social_posts", sql)
+        self.assertIn("pilot_topic_primary", q["weekly"])
+        self.assertIn("COUNT(DISTINCT CAST(created_at AS DATE))", q["weekly_coverage"])
+        self.assertNotIn("weekly", mod.build_queries("dev", "s"))
+
+
+class ExportWeeklyFailureTests(unittest.TestCase):
+    def test_weekly_failure_does_not_fail_export(self):
+        def fake(host, token, wh, statement, **kw):
+            if "COUNT(DISTINCT" in statement or "AS period" in statement:
+                raise mod.SnapshotError("boom")
+            if "gold_entity_adoption" in statement:
+                return []
+            if "silver_repo_activity" in statement:
+                return RELEASES
+            if "p.source_url" in statement:
+                return [list(c) for c in CANDS]
+            if "pilot_topic_primary" in statement:
+                return [list(r) for r in TOPICS]
+            return [list(r) for r in TOTALS]
+
+        err = io.StringIO()
+        with mock.patch.object(mod, "run_sql", side_effect=fake), mock.patch.object(mod.sys, "stderr", err):
+            snap = mod.export("https://h", "t", "wh", "dev", "s", "2026-12-11")
+        self.assertNotIn("weekly", snap)
+        self.assertEqual(snap["youtubeTotal"], 264)
+        self.assertEqual(len([l for l in err.getvalue().splitlines() if l]), 1)
+        self.assertIn("without the weekly key", err.getvalue())
+
+
 class HttpTests(unittest.TestCase):
     TOKEN = "dapi-SECRET-TOKEN-123"
 
