@@ -55,7 +55,7 @@ test("server-renders the Social Intelligence landing page", async () => {
     html,
     /<title>Social Intelligence — Enterprise AI Builder Intelligence<\/title>/i,
   );
-  assert.match(html, /Signals on AI-agent stacks from YouTube, X and GitHub/);
+  assert.match(html, /Know what AI builders are talking about before you write/);
   assert.match(html, /GitHub releases, 30 days/);
   assert.doesNotMatch(html, /Shape what/);
   // The evidence section shows real, dated evidence and says what has not happened yet.
@@ -251,7 +251,7 @@ test("primary navigation is shared, follows page order and has a menu button", a
     const html = await (await render(path)).text();
     const nav = html.match(/<nav[^>]*id="site-nav-links"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ["/#topics", "/#adoption", "/#evidence", "/#status", "/how-it-works", "/pilot"], path);
+    assert.deepEqual(hrefs, ["/#topics", "/#angles", "/#evidence", "/#adoption", "/#status", "/how-it-works"], path);
     assert.match(html, /<button[^>]*class="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav-links"/);
     assert.match(html, /href="#main"[^>]*>Skip to main content/);
     assert.match(html, /<main[^>]*id="main"/);
@@ -266,7 +266,9 @@ test("primary navigation is shared, follows page order and has a menu button", a
         last = at;
       }
     } else {
-      assert.match(nav, new RegExp(`<a(?=[^>]*href="${path}")(?=[^>]*aria-current="page")`));
+      // /pilot is marked on the header button, other pages on their nav link.
+      const scope = path === "/pilot" ? html : nav;
+      assert.match(scope, new RegExp(`<a(?=[^>]*href="${path}")(?=[^>]*aria-current="page")`));
     }
   }
 });
@@ -331,4 +333,11 @@ test("the deploy smoke test looks for text the home page really renders", async 
   assert.ok(marker, "smoke test marker found");
   const html = await (await render()).text();
   assert.ok(html.includes(marker), marker);
+});
+
+test("findings and angles say how they were made", async () => {
+  const html = await (await render()).text();
+  assert.match(html, /aria-label="Findings, last 30 days"/);
+  assert.match(html, /Suggestions written by hand/);
+  assert.match(html, /not generated from the posts and are not tested/);
 });
