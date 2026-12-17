@@ -329,7 +329,7 @@ test("the deploy smoke test looks for text the home page really renders", async 
     new URL("../.github/workflows/site-deploy-cloudflare.yml", import.meta.url),
     "utf8",
   );
-  const marker = workflow.match(/grep -q "([^"$]+)" <<<"\$\{body\}"/)?.[1];
+  const marker = workflow.match(/expected="([^"$]+)"/)?.[1];
   assert.ok(marker, "smoke test marker found");
   const html = await (await render()).text();
   assert.ok(html.includes(marker), marker);
