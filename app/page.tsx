@@ -45,17 +45,73 @@ const maxShare = Math.max(
 );
 const githubNotes = topicSignals.topics.filter((t) => t.github);
 
+// Three findings computed from the snapshot counts. No model writes them.
+const byYoutube = [...topicSignals.topics].sort((a, b) => b.youtubePosts - a.youtubePosts);
+const topX = [...topicSignals.topics].sort((a, b) => b.xPosts - a.xPosts)[0];
+const quiet = byYoutube[byYoutube.length - 1];
+const evidenceFor = (name: string) =>
+  evidenceSnapshot.items.find((item) => name.startsWith(item.topic));
+const findings = [
+  {
+    kicker: "Most covered",
+    topic: byYoutube[0],
+    fact:
+      `${byYoutube[0].youtubePosts} of ${topicSignals.youtubeTotal} YouTube videos in 30 days.` +
+      (byYoutube[0].id === topX.id
+        ? ` Also leads on X: ${topX.xPosts} of ${topicSignals.xTotal} posts.`
+        : ""),
+  },
+  {
+    kicker: "Second most covered",
+    topic: byYoutube[1],
+    fact: `${byYoutube[1].youtubePosts} of ${topicSignals.youtubeTotal} YouTube videos in 30 days.`,
+  },
+  {
+    kicker: "Rarely covered",
+    topic: quiet,
+    fact: `${quiet.youtubePosts} of ${topicSignals.youtubeTotal} videos. A gap to write into, or a weak keyword rule: check before relying on it.`,
+  },
+];
+// Written by hand as starting points. They are not generated from the posts.
+const angles: Record<string, string> = {
+  governance_security: "A checklist for approving what an agent may do, with an audit trail example.",
+  reliability: "What broke after launch: retries, state and monitoring, told from one real workflow.",
+  evals: "How to tell whether an agent does the job before each release.",
+  framework: "Which framework for which job, compared on one task.",
+  mcp: "Connect one internal tool to an agent, step by step.",
+  build_vs_buy: "A plain buy-or-build guide, including what switching later costs.",
+};
+
 export default function Home() {
   return (
     <>
       <SiteHeader page="home" />
       <main id="main" tabIndex={-1}>
         <section className="ds-hero" id="top">
-          <h1>Signals on AI-agent stacks from YouTube, X and GitHub</h1>
+          <h1>Know what AI builders are talking about before you write</h1>
           <p className="ds-lede">
-            Collected and classified in Databricks, refreshed twice a week. Every
-            number below is dated and links to its source.
+            For marketers at AI and developer-tool companies. Topics from YouTube
+            and X, with links to the source posts, refreshed twice a week.
           </p>
+          <ol className="ds-findings" aria-label="Findings, last 30 days">
+            {findings.map((finding) => {
+              const evidence = evidenceFor(finding.topic.name);
+              return (
+                <li key={finding.kicker}>
+                  <span className="ds-source">{finding.kicker}</span>
+                  <h3>{finding.topic.name}</h3>
+                  <p>{finding.fact}</p>
+                  {evidence ? (
+                    <a href={evidence.url} target="_blank" rel="noopener noreferrer">
+                      See a source video ↗
+                    </a>
+                  ) : (
+                    <a href="#topics">See the counts</a>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
           <ul className="ds-kpis" aria-label="Key numbers, last 30 days">
             {kpis.map((kpi) => (
               <li className="ds-kpi" key={kpi.label}>
@@ -69,8 +125,8 @@ export default function Home() {
             Topic labels from keyword rules, about 55% accurate on a sealed test.
           </p>
           <div className="ds-actions">
-            <a className="ds-btn ds-btn-primary" href="/pilot">
-              Plan a pilot
+            <a className="ds-btn ds-btn-primary" href="#angles">
+              See content angles
             </a>
             <a className="ds-btn ds-btn-secondary" href="/how-it-works">
               How it works
@@ -169,6 +225,67 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="ds-section" id="angles" aria-labelledby="angles-title">
+          <h2 id="angles-title">Content angles to try</h2>
+          <p className="ds-caption">
+            Suggestions written by hand for each topic, ordered by how often it
+            came up. They are not generated from the posts and are not tested.
+          </p>
+          <ul className="ds-angles">
+            {byYoutube.map((topic) => (
+              <li key={topic.id}>
+                <h3>{topic.name}</h3>
+                <p>{angles[topic.id] ?? topic.why}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="ds-section" id="evidence" aria-labelledby="evidence-title">
+          <h2 id="evidence-title">Latest evidence</h2>
+          <p className="ds-caption">{evidenceSnapshot.measurement}</p>
+          <div className="ds-table-scroll">
+            <table className="ds-table">
+              <caption className="visually-hidden">
+                Recent collected items by date, platform and topic, with a link to each source
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Platform</th>
+                  <th scope="col">Topic</th>
+                  <th scope="col">Source link</th>
+                </tr>
+              </thead>
+              <tbody>
+                {evidenceSnapshot.items.map((item) => (
+                  <tr key={item.url}>
+                    <th scope="row">
+                      <time dateTime={item.published}>{formatSnapshotDate(item.published)}</time>
+                    </th>
+                    <td>{item.platform}</td>
+                    <td>{item.topic}</td>
+                    <td>
+                      <a href={item.url} target="_blank" rel="noopener noreferrer">
+                        Open ↗
+                        <span className="visually-hidden">
+                          {` (${item.platform} post from ${formatSnapshotDate(item.published)}, opens in a new tab)`}
+                        </span>
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="ds-source">
+            Staging pilot. Static snapshot from {formatSnapshotDate(evidenceSnapshot.asOf)}, picked
+            automatically from {evidenceSnapshot.source}. Refreshed twice a week. Recommendation:
+            none approved yet. Named reviewer: first review pending. Measured result: not started.
+            No post text, author or ranking score is shown.
+          </p>
+        </section>
+
         {adoptionRows.length > 0 ? (
           <section className="ds-section" id="adoption" aria-labelledby="adoption-title">
             <h2 id="adoption-title">{adoptionCopy.heading.replace(/\.$/, "")}</h2>
@@ -232,51 +349,6 @@ export default function Home() {
             </p>
           </section>
         ) : null}
-
-        <section className="ds-section" id="evidence" aria-labelledby="evidence-title">
-          <h2 id="evidence-title">Latest evidence</h2>
-          <p className="ds-caption">{evidenceSnapshot.measurement}</p>
-          <div className="ds-table-scroll">
-            <table className="ds-table">
-              <caption className="visually-hidden">
-                Recent collected items by date, platform and topic, with a link to each source
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Platform</th>
-                  <th scope="col">Topic</th>
-                  <th scope="col">Source link</th>
-                </tr>
-              </thead>
-              <tbody>
-                {evidenceSnapshot.items.map((item) => (
-                  <tr key={item.url}>
-                    <th scope="row">
-                      <time dateTime={item.published}>{formatSnapshotDate(item.published)}</time>
-                    </th>
-                    <td>{item.platform}</td>
-                    <td>{item.topic}</td>
-                    <td>
-                      <a href={item.url} target="_blank" rel="noopener noreferrer">
-                        Open ↗
-                        <span className="visually-hidden">
-                          {` (${item.platform} post from ${formatSnapshotDate(item.published)}, opens in a new tab)`}
-                        </span>
-                      </a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="ds-source">
-            Staging pilot. Static snapshot from {formatSnapshotDate(evidenceSnapshot.asOf)}, picked
-            automatically from {evidenceSnapshot.source}. Refreshed twice a week. Recommendation:
-            none approved yet. Named reviewer: first review pending. Measured result: not started.
-            No post text, author or ranking score is shown.
-          </p>
-        </section>
 
         <PipelineStatusPanel />
 

@@ -4,7 +4,25 @@ Decided 2026-10-17 by the product owner. Builds on
 [Market gap analysis](MARKET_GAP_ANALYSIS.md) and the
 [Internal Pilot Workspace](INTERNAL_PILOT_WORKSPACE.md).
 
-## Decision
+## Update 2026-12-16: audience direction
+
+Decided by the product owner. This supersedes the audience line in the 2026-10-17
+decision below; the rest of that decision is unchanged until revised.
+
+- **Long-term strategy:** marketing teams in any industry.
+- **MVP audience:** marketers at AI and developer-tool companies, who write about and
+  sell to people building with AI agents. The collected data (AI-agent topics from
+  YouTube, X and GitHub) already fits this audience.
+- **Site:** the home page leads with what AI builders are discussing, the source posts
+  and hand-written content angles. Stack selection stays available under Pilot tools.
+- **Not built yet:** period-over-period change, custom topics per tenant, weekly
+  briefs, and any other industry. Do not claim them on the site.
+- **Open:** the primary metric (it was "visitors who request a shortlist") and the
+  call to action for a weekly brief (bookmarkable page or email sign-up).
+- **Topic accuracy** is unchanged: keyword rules reached about 55% on a sealed test, so
+  counts are prompts to check, not a ranking.
+
+## Decision (2026-10-17, audience line superseded above)
 
 - **Audience:** engineering and platform leads choosing a stack for
   enterprise AI-agent workflows.

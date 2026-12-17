@@ -23,7 +23,11 @@ export function SiteHeader({ page }: { page: SitePage }) {
       <header className="site-header">
         <BrandLink />
         <SiteNav page={page} />
-        <a className="ds-btn ds-btn-primary nav-cta" href="/pilot">
+        <a
+          className="ds-btn ds-btn-primary nav-cta"
+          href="/pilot"
+          aria-current={page === "pilot" ? "page" : undefined}
+        >
           Plan a pilot
         </a>
       </header>

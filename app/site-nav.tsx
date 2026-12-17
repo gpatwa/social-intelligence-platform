@@ -6,11 +6,11 @@ import { useEffect, useState } from "react";
 // written as /#id so they also work from the other pages.
 export const siteNavLinks = [
   { href: "/#topics", label: "Topics" },
-  { href: "/#adoption", label: "Adoption" },
+  { href: "/#angles", label: "Angles" },
   { href: "/#evidence", label: "Evidence" },
+  { href: "/#adoption", label: "Adoption" },
   { href: "/#status", label: "Status" },
   { href: "/how-it-works", label: "How it works" },
-  { href: "/pilot", label: "Pilot tools" },
 ] as const;
 
 export type SitePage = "home" | "how-it-works" | "pilot";

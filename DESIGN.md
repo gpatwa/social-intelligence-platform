@@ -6,8 +6,8 @@ components, don'ts); the content is our own and does not copy any company's desi
 
 ## Overview
 
-The site is a data product's front page for engineering and platform leads choosing an
-AI-agent stack. It should feel like opening a well-made analytics tool, not reading a
+The site is a data product's front page for marketers at AI and developer-tool companies
+(the MVP audience; the long-term audience is marketing teams in any industry). It should feel like opening a well-made analytics tool, not reading a
 marketing page: numbers first, every number dated and sourced, plain type, quiet color,
 and nothing decorative that a reader has to look past.
 
