@@ -45,7 +45,7 @@ authors or URLs; they use post ids only.
 - **Panel:** at least two different model families at temperature 0. The earlier
   experiment used an Opus-class model plus local llama3 and qwen3. A model does not
   validate its own labels.
-- **Run size:** offline batch, outside the hourly ingestion job. The pilot is small (about
+- **Run size:** offline batch, outside the twice-weekly ingestion job. The pilot is small (about
   1,100 posts), so one pass costs little. Spend is capped per run and recorded.
 - **Idempotent:** rerunning with the same `tagger_version` and `rubric_version` replaces
   rows for that pair, and never edits earlier versions.

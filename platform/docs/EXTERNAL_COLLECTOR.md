@@ -133,7 +133,7 @@ databricks bundle run social_intelligence_external_ingestion -t dev \
   --profile social-intelligence-free
 ```
 
-Validate these tables before unpausing its `:47` hourly schedule:
+Validate these tables before unpausing its schedule (Mon and Thu 11:47 UTC, before the site refresh):
 
 ```text
 bronze_connector_runs
