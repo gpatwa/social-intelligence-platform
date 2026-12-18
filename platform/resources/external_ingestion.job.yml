@@ -139,9 +139,13 @@ resources:
               private_key_secret_key: ${var.snowflake_private_key_secret_key}
           environment_key: snowflake_publisher
 
+      # Twice a week, 90 minutes before the site refresh ("Site deploy (Cloudflare)",
+      # Mon and Thu 13:20 UTC), which is the only reader of these tables now that
+      # Snowflake publishing is off. Collectors keep landing files in between; each
+      # run processes everything new.
       schedule:
-        quartz_cron_expression: 0 47 * * * ?
-        timezone_id: America/Los_Angeles
+        quartz_cron_expression: 0 47 11 ? * MON,THU
+        timezone_id: UTC
         pause_status: UNPAUSED
 
       tags:
