@@ -126,7 +126,9 @@ targets:
       # The serving path has completed its guarded end-to-end validation.
       # Production remains opt-in through its own target configuration.
       snowflake_account: zcpwqmj-hd11049
-      snowflake_publish_enabled: "true"
+      # Snowflake publishing stopped by the owner on 2026-12-18. Set back to "true"
+      # and redeploy the bundle to resume.
+      snowflake_publish_enabled: "false"
       # GitHub-hosted hourly schedules are best effort; on 2026-10-22..30 the
       # YouTube collector's median gap was ~5 hours (max ~7.5). Production
       # keeps the strict 180-minute default.
