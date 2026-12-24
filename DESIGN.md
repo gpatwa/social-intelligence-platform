@@ -25,8 +25,9 @@ Three tests for every section:
   questions, no em-dash flourishes.
 - Section intro: at most two sentences. If it needs more, it belongs on a docs page.
 - Name things concretely: "264 YouTube videos", not "hundreds of signals".
-- Limits are stated next to the data in the same size as body text, not hidden in a footer:
-  "Keyword rules, about 55% accurate on a sealed test. Not a ranking."
+- State the accuracy limit once per page, next to the first figures, in plain words, and link to
+  "Where the numbers come from" on `/how-it-works`. Do not repeat it in every section.
+- No internal names (tables, pipelines, quality gates) on the home page. They belong on `/how-it-works`.
 - No emojis. No exclamation marks. No "AI-powered", "unlock", "supercharge", "seamless".
 
 ## Colors
@@ -98,9 +99,9 @@ the site, so a reader learns it once. Sequential scales use tints of blue only.
 - Grid: 12 columns, 24px gutter. KPI strips use 4 equal columns (2 on tablet, 1 on mobile).
 - Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64, 96. Sections are 64px apart (48px mobile).
 - Sections are separated by a 1px `--border` rule, not by alternating background bands.
-- Order on the home page: hero with live numbers, topics, adoption, evidence, status,
-  then a short "How it works" link block. Architecture and roadmap detail live on their
-  own page.
+- Order on the home page: hero with the latest brief's finding, one content idea and a button to
+  the brief; then topics, content ideas, sources, GitHub activity. Method, pipeline status,
+  architecture and roadmap live on `/how-it-works`; the last-7-days table lives on `/brief`.
 
 ## Elevation and shape
 
@@ -127,7 +128,7 @@ and tabular, first column left-aligned and linked when there is a source. Horizo
 on small screens, first column sticky. Caption above the table says what and when.
 
 ### Source line
-Every figure group ends with: source system, table or method, date. Small, muted, one line.
+Every figure group ends with: source, date and, off the home page, the table or method. Small, muted, one line.
 
 ### Buttons and links
 - Primary: `--accent` fill, white text, 40px tall (44px touch target with padding), 6px radius.

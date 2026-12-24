@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "../site-header";
 import { SiteFooter, githubUrl } from "../site-footer";
+import { PipelineStatusPanel } from "../pipeline-status";
+import { evidenceSnapshot } from "../data/evidence-snapshot";
+import { topicSignals } from "../data/topic-signals";
 
 const title = "How it works — Social Intelligence";
 const description =
@@ -76,7 +79,7 @@ const connectorRoadmap = [
   {
     name: "YouTube",
     status: "Implemented",
-    detail: "Scheduled discovery collection (several runs a day) lands governed, replayable events for the Databricks pipeline. Current state is in the status panel on the home page.",
+    detail: "Scheduled discovery collection (several runs a day) lands governed, replayable events for the Databricks pipeline. Current state is in the status panel on this page.",
   },
   {
     name: "X",
@@ -143,6 +146,38 @@ export default function HowItWorks() {
             changing, why it matters, and whether the data is healthy enough to trust.
           </p>
         </div>
+
+        <section className="ds-section" id="data" aria-labelledby="data-title">
+          <h2 id="data-title">Where the numbers come from</h2>
+          <p className="ds-caption">
+            We collect public YouTube videos, X posts and GitHub activity with our own search terms, so counts
+            describe that sample, not the whole market. The site refreshes twice a week.
+          </p>
+          <p className="ds-caption">{evidenceSnapshot.measurement}</p>
+          <p className="ds-source">{topicSignals.caveat}</p>
+          <ul className="ds-channels" aria-label="Channels">
+            {topicSignals.channels.map((channel) => (
+              <li key={channel.name} data-state={channel.state === "Collecting" ? "on" : "off"}>
+                {channel.name} · {channel.state}
+              </li>
+            ))}
+          </ul>
+          <p className="ds-source">
+            Staging pilot. Source tables: Databricks silver_social_posts, gold_entity_adoption and
+            gold_repo_adoption. Recommendation: none approved yet. Named reviewer: first review pending.
+            Measured result: not started.
+          </p>
+          <div className="ds-next">
+            <h3>What happens next</h3>
+            <ul>
+              {topicSignals.next.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <PipelineStatusPanel />
 
         <section className="ds-section" id="decision" aria-labelledby="decision-title">
           <h2 id="decision-title">Decision steps</h2>

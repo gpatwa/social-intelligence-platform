@@ -4,9 +4,9 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <p>
-        Social Intelligence: collectors for YouTube, X and GitHub, governed
-        Databricks analytics, Snowflake BA serving and an evidence-linked agent
-        stack advisor.
+        Social Intelligence: weekly topics from public YouTube, X and GitHub
+        activity, for marketers at AI and developer-tool companies. A staging
+        pilot.
       </p>
       <a href={githubUrl} target="_blank" rel="noreferrer">
         View the source <span aria-hidden="true">↗</span>

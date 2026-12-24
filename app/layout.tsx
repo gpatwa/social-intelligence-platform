@@ -20,9 +20,9 @@ const plexMono = IBM_Plex_Mono({
 // canonical link on this origin in its page metadata.
 const canonicalOrigin = "https://signals.koraiq.dev";
 
-const title = "Social Intelligence — Enterprise AI Builder Intelligence";
+const title = "Social Intelligence: what AI builders are talking about";
 const description =
-  "Turn market signals and business workflows into evidence-backed product decisions, governed agent stacks, and measurable outcomes.";
+  "Weekly topics from public YouTube, X and GitHub activity, for marketers at AI and developer-tool companies.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();

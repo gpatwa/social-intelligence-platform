@@ -53,49 +53,37 @@ test("server-renders the Social Intelligence landing page", async () => {
   const html = await response.text();
   assert.match(
     html,
-    /<title>Social Intelligence — Enterprise AI Builder Intelligence<\/title>/i,
+    /<title>Social Intelligence: what AI builders are talking about<\/title>/i,
   );
   assert.match(html, /Know what AI builders are talking about before you write/);
-  assert.match(html, /GitHub releases, 30 days/);
-  assert.doesNotMatch(html, /Shape what/);
-  // The evidence section shows real, dated evidence and says what has not happened yet.
-  assert.match(html, /Latest evidence/);
-  assert.match(html, /Static snapshot/);
-  assert.match(html, /Snapshot from \d{1,2} \w{3} \d{4}/);
-  assert.match(html, /none approved yet/);
-  assert.match(html, /first review pending/);
-  assert.match(html, /about 55% primary accuracy on a sealed test set of 120 posts/);
-  assert.match(html, /href="https:\/\/(x\.com|www\.youtube\.com)\//);
-  assert.match(html, /Staging pilot/);
-  // No sample scores, and the status panel says what it covers.
-  assert.doesNotMatch(html, /<span>(91|86|82|84)<\/span>/);
-  assert.match(html, /Only the YouTube collector reports here today\./);
-  assert.doesNotMatch(html, /Telemetry connection pending/);
-  // Early read per topic and channel: labelled as a static, rule-labelled snapshot.
+  // First screen: the latest brief's finding, one idea and a way into the brief.
+  const [latest] = await readBriefs();
+  const hero = html.match(/<section class="ds-hero"[\s\S]*?<\/section>/)?.[0] ?? "";
+  if (latest) {
+    assert.ok(hero.includes(latest.headline), latest.headline);
+    assert.ok(hero.includes(`href="/brief/${latest.week}"`), latest.week);
+    assert.ok(html.includes(`<meta property="og:image" content="https://signals.koraiq.dev/og/brief/${latest.week}.png"`));
+  }
+  assert.match(hero, /Content idea for the most covered topic, /);
+  assert.match(hero, /Read the latest brief/);
+  // The accuracy limit is on the first screen, once, and the method is one click away.
+  assert.match(hero, /right about 55% of the time in our test/);
+  assert.equal(html.match(/<main[\s\S]*<\/main>/)[0].match(/55%/g).length, 1);
+  assert.match(hero, /href="\/how-it-works#data"/);
   assert.match(html, /Topics in the last 30 days/);
   assert.match(html, /\d+ of \d+ YouTube videos \(\d+%\) matched governance and security or reliability/);
   assert.match(html, /\d+ of \d+ videos/);
   assert.match(html, /\d+ of \d+ posts/);
-  assert.doesNotMatch(html, /Topic labels pending/);
-  assert.doesNotMatch(html, /2118559322745581582/);
-  assert.match(html, /Not collected/);
-  assert.match(html, /not a ranking/i);
-  assert.match(html, /keyword rules/);
-  assert.match(html, /Adoption next to the conversation/);
+  assert.match(html, /Latest sources/);
+  assert.match(html, /not checked by hand/);
+  assert.match(html, /href="https:\/\/(x\.com|www\.youtube\.com)\//);
+  assert.match(html, /GitHub activity for agent tools/);
   assert.match(html, /href="https:\/\/github\.com\/[\w.-]+\/[\w.-]+"/);
-  assert.match(html, /Reset on GitHub/);
-  assert.match(html, /Ordered by stars, not ranked/);
-  assert.match(html, /<h2 id="status-title">Pipeline status<\/h2>/);
-  assert.match(html, /Databricks · gold_connector_operations/);
-  // Before any telemetry arrives the status strip claims no success.
-  assert.match(html, /Last successful run: none reported/);
-  assert.doesNotMatch(html, />Healthy</);
+  assert.match(html, /Ordered by stars/);
+  // Internal workings live on /how-it-works, not here.
+  assert.doesNotMatch(html, /Databricks|silver_|gold_|quality gate|Pipeline status/);
   assert.match(html, /href="\/how-it-works"/);
   assert.match(html, /href="\/pilot"/);
-  assert.match(
-    html,
-    /https:\/\/social-intelligence\.example\/og-agent-stack\.png/,
-  );
 });
 
 test("server-renders the how-it-works page", async () => {
@@ -103,6 +91,21 @@ test("server-renders the how-it-works page", async () => {
   assert.equal(response.status, 200);
   const html = await response.text();
   assert.match(html, /<title>How it works — Social Intelligence<\/title>/);
+  // Method, limits and pipeline status.
+  assert.match(html, /id="data"/);
+  assert.match(html, /about 55% primary accuracy on a sealed test set of 120 posts/);
+  assert.match(html, /Snapshot from \d{1,2} \w{3} \d{4}/);
+  assert.match(html, /not a ranking/i);
+  assert.match(html, /Not collected/);
+  assert.match(html, /Staging pilot/);
+  assert.match(html, /none approved yet/);
+  assert.match(html, /first review pending/);
+  assert.match(html, /<h2 id="status-title">Pipeline status<\/h2>/);
+  assert.match(html, /Only the YouTube collector reports here today\./);
+  assert.match(html, /Databricks · gold_connector_operations/);
+  // Before any telemetry arrives the status strip claims no success.
+  assert.match(html, /Last successful run: none reported/);
+  assert.doesNotMatch(html, />Healthy</);
   assert.match(html, /Google quota/);
   assert.match(html, /Control plane/);
   assert.match(html, /Data plane/);
@@ -251,11 +254,11 @@ test("primary navigation is shared, follows page order and has a menu button", a
     const html = await (await render(path)).text();
     const nav = html.match(/<nav[^>]*id="site-nav-links"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ["/#topics", "/#angles", "/#evidence", "/#adoption", "/brief", "/how-it-works"], path);
+    assert.deepEqual(hrefs, ["/#topics", "/#angles", "/#evidence", "/#adoption", "/how-it-works", "/pilot"], path);
     assert.match(html, /<button[^>]*class="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav-links"/);
     assert.match(html, /href="#main"[^>]*>Skip to main content/);
     assert.match(html, /<main[^>]*id="main"/);
-    assert.match(html, /Plan a pilot/);
+    assert.match(html, /<a[^>]*nav-cta[^>]*>Weekly brief</);
     assert.match(html, /View the source/);
     if (path === "/") {
       // Every section target exists on the home page, in the same order.
@@ -266,8 +269,8 @@ test("primary navigation is shared, follows page order and has a menu button", a
         last = at;
       }
     } else {
-      // /pilot is marked on the header button, other pages on their nav link.
-      const scope = path === "/pilot" ? html : nav;
+      // /brief is marked on the header button, other pages on their nav link.
+      const scope = path === "/brief" ? html : nav;
       assert.match(scope, new RegExp(`<a(?=[^>]*href="${path}")(?=[^>]*aria-current="page")`));
     }
   }
@@ -335,23 +338,19 @@ test("the deploy smoke test looks for text the home page really renders", async 
   assert.ok(html.includes(marker), marker);
 });
 
-test("findings and angles say how they were made", async () => {
+test("content ideas say how they were made", async () => {
   const html = await (await render()).text();
-  assert.match(html, /aria-label="Findings, last 30 days"/);
-  assert.match(html, /Suggestions written by hand/);
-  assert.match(html, /not generated from the posts and are not tested/);
+  assert.match(html, /We write these by hand/);
+  assert.match(html, /not generated from the posts and are not tested|not\s+generated from the posts and are not tested/);
 });
 
-test("home page has a week-over-week section with its rules and sources", async () => {
-  const html = await (await render()).text();
-  assert.match(html, /<h2 id="weekly-title">Week over week<\/h2>/);
-  assert.match(html, /id="weekly"/);
-  assert.ok(html.search(/id="topics"/) < html.search(/id="weekly"/));
-  assert.ok(html.search(/id="weekly"/) < html.search(/id="angles"/));
+test("the brief index has the last-7-days comparison with its rules and sources", async () => {
+  const html = await (await render("/brief")).text();
+  assert.match(html, /<h2 id="weekly-title">Last 7 days<\/h2>/);
   // Either the data tables or the plain fallback line, never silence.
   assert.match(
     html,
-    /Week-over-week data is not available in this snapshot\.|Last 7 days|Not enough data to compare/,
+    /Week-over-week data is not available in this snapshot\.|Previous 7 days|Not enough data to compare/,
   );
   assert.match(html, /at least 5 of 7 days and at least 20 posts/);
   assert.doesNotMatch(html, /trending|momentum/i);

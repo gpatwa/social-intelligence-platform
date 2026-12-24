@@ -101,5 +101,5 @@ export const topicSignals = {
     "Have a named reviewer approve the first recommendation.",
     "Add technology-mention and content-type counts here once they are validated.",
   ],
-  caveat: `Snapshot from ${snapshotDateText(snapshot.asOf)}. Topics come from keyword rules that reached about 55% primary accuracy on a sealed test set, and no topic has passed the quality gate, so these counts are a prompt to check, not a ranking. No post text, author or score is shown.`,
+  caveat: `Snapshot from ${snapshotDateText(snapshot.asOf)}. Counts are a prompt to check, not a ranking. No post text, author or score is shown.`,
 };
