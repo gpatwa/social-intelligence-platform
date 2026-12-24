@@ -247,11 +247,11 @@ test("fails closed when the metrics table is not initialized", async () => {
 });
 
 test("primary navigation is shared, follows page order and has a menu button", async () => {
-  for (const path of ["/", "/how-it-works", "/pilot"]) {
+  for (const path of ["/", "/how-it-works", "/pilot", "/brief"]) {
     const html = await (await render(path)).text();
     const nav = html.match(/<nav[^>]*id="site-nav-links"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ["/#topics", "/#angles", "/#evidence", "/#adoption", "/#status", "/how-it-works"], path);
+    assert.deepEqual(hrefs, ["/#topics", "/#angles", "/#evidence", "/#adoption", "/brief", "/how-it-works"], path);
     assert.match(html, /<button[^>]*class="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav-links"/);
     assert.match(html, /href="#main"[^>]*>Skip to main content/);
     assert.match(html, /<main[^>]*id="main"/);
@@ -304,7 +304,7 @@ test("public discovery files point at the canonical host", async () => {
   const robots = await read("robots.txt");
   assert.match(robots, /Sitemap: https:\/\/signals\.koraiq\.dev\/sitemap\.xml/);
   assert.match(robots, /Disallow: \/api\//);
-  const sitemap = await read("sitemap.xml");
+  const sitemap = await (await render("/sitemap.xml")).text();
   for (const path of ["", "how-it-works", "pilot", "privacy", "terms", "data-deletion"]) {
     assert.ok(sitemap.includes(`<loc>https://signals.koraiq.dev/${path}</loc>`), path);
   }
@@ -355,4 +355,93 @@ test("home page has a week-over-week section with its rules and sources", async 
   );
   assert.match(html, /at least 5 of 7 days and at least 20 posts/);
   assert.doesNotMatch(html, /trending|momentum/i);
+});
+
+// Weekly briefs. Expectations come from the snapshot, so they survive each export.
+async function readBriefs() {
+  const url = new URL("../app/data/site-snapshot.json", import.meta.url);
+  return JSON.parse(await readFile(url, "utf8")).briefs ?? [];
+}
+
+// React separates adjacent text nodes with comments and escapes some characters.
+const textOf = (html) =>
+  html.replaceAll("<!-- -->", "").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
+
+test("the brief index links to every brief and the feed", async () => {
+  const briefs = await readBriefs();
+  const response = await render("/brief");
+  assert.equal(response.status, 200);
+  const html = textOf(await response.text());
+  assert.match(html, /<h1>Weekly brief<\/h1>/);
+  assert.match(html, /href="\/brief\/rss\.xml"/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/signals\.koraiq\.dev\/brief"/);
+  assert.match(html, /<link(?=[^>]*rel="alternate")(?=[^>]*type="application\/rss\+xml")/);
+  for (const brief of briefs) {
+    assert.ok(html.includes(`href="/brief/${brief.week}"`), brief.week);
+    assert.ok(html.includes(brief.headline), brief.headline);
+  }
+  if (briefs.length === 0) assert.match(html, /The first brief appears after a full week of collection\./);
+});
+
+test("each brief page has its headline, topics table and neighbour links", async () => {
+  const briefs = await readBriefs();
+  for (const [index, brief] of briefs.entries()) {
+    const response = await render(`/brief/${brief.week}`);
+    assert.equal(response.status, 200, brief.week);
+    const html = textOf(await response.text());
+    assert.ok(html.includes(brief.headline), brief.week);
+    assert.ok(html.includes(`href="https://signals.koraiq.dev/brief/${brief.week}"`), brief.week);
+    assert.match(html, /<title>Weekly brief, Week \d+, \d{4} \| Social Intelligence<\/title>/);
+    assert.match(html, /<h2 id="brief-topics-title">Topics<\/h2>/);
+    assert.match(html, /YouTube vs previous week/);
+    assert.match(html, /X vs previous week/);
+    const notComparable = [brief.channels.youtube, brief.channels.x].filter((c) => !c.comparable);
+    if (notComparable.length > 0) {
+      assert.match(html, /<td>not comparable<\/td>/, brief.week);
+      for (const channel of notComparable) assert.ok(html.includes(channel.reason), channel.reason);
+    } else {
+      assert.doesNotMatch(html, /<td>not comparable<\/td>/, brief.week);
+    }
+    const linked = (rel) =>
+      html.match(new RegExp(`<a(?=[^>]*rel="${rel}")[^>]*href="([^"]+)"`))?.[1];
+    assert.equal(linked("prev"), briefs[index + 1] && `/brief/${briefs[index + 1].week}`, brief.week);
+    assert.equal(linked("next"), briefs[index - 1] && `/brief/${briefs[index - 1].week}`, brief.week);
+    assert.doesNotMatch(html, /trending|momentum/i);
+  }
+});
+
+test("unknown and malformed weeks are not found", async () => {
+  for (const week of ["1999-w01", "2026-51", "latest", "2026-W51"]) {
+    assert.equal((await render(`/brief/${week}`)).status, 404, week);
+  }
+});
+
+test("the RSS feed has one item per brief", async () => {
+  const briefs = await readBriefs();
+  const response = await render("/brief/rss.xml");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "application/rss+xml; charset=utf-8");
+  const xml = await response.text();
+  assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<rss version="2\.0">/);
+  assert.match(xml, /<\/channel>\n<\/rss>\n$/);
+  assert.equal([...xml.matchAll(/<item>/g)].length, briefs.length);
+  for (const brief of briefs) {
+    assert.ok(xml.includes(`<guid>https://signals.koraiq.dev/brief/${brief.week}</guid>`), brief.week);
+  }
+  assert.doesNotMatch(xml, /&(?!amp;|lt;|gt;|quot;|apos;)/);
+});
+
+test("the sitemap lists the pages and every brief", async () => {
+  const briefs = await readBriefs();
+  const response = await render("/sitemap.xml");
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^application\/xml/);
+  const xml = await response.text();
+  for (const path of ["", "how-it-works", "pilot", "brief"]) {
+    assert.ok(xml.includes(`<loc>https://signals.koraiq.dev/${path}</loc>`), path);
+  }
+  for (const brief of briefs) {
+    const entry = `<loc>https://signals.koraiq.dev/brief/${brief.week}</loc><lastmod>${brief.weekEnd}</lastmod>`;
+    assert.ok(xml.includes(entry), brief.week);
+  }
 });

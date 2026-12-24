@@ -13,6 +13,7 @@ import {
   formatGrowth,
 } from "./data/adoption";
 import { formatWeeklyCell, formatWeeklyChange, weekly } from "./data/weekly";
+import { briefPath, briefs } from "./data/briefs";
 
 export const metadata: Metadata = {
   alternates: { canonical: "https://signals.koraiq.dev/" },
@@ -236,6 +237,9 @@ export default function Home() {
 
         <section className="ds-section" id="weekly" aria-labelledby="weekly-title">
           <h2 id="weekly-title">Week over week</h2>
+          <p className="ds-caption">
+            <a href={briefs[0] ? briefPath(briefs[0].week) : "/brief"}>Read the latest weekly brief</a>
+          </p>
           {weekly ? (
             <>
               <p className="ds-caption">
