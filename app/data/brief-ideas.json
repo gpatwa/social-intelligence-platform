@@ -1,0 +1,42 @@
+{
+  "2026-w51": {
+    "topic": "governance_security",
+    "idea": "Sort ten real agent actions into “runs alone”, “asks first” and “never”.",
+    "why": "6 of the 71 governance videos that week have human approval in the title, and they disagree: one says approve everything first, another calls most approvals rubber stamps. A worked list gives readers something to use.",
+    "sources": [
+      "https://www.youtube.com/watch?v=7Na5LMgL9WI",
+      "https://www.youtube.com/watch?v=9K_iQq1Xu48"
+    ],
+    "approvedOn": null
+  },
+  "2026-w50": {
+    "topic": "governance_security",
+    "idea": "Show one guardrail failing in your own product, and what you changed.",
+    "why": "9 of the 59 governance videos that week explain what guardrails or governance are, by title. Only 4 name a failure. Readers have the definition; a real failure is rarer.",
+    "sources": [
+      "https://www.youtube.com/watch?v=Dlv3io9b6PA",
+      "https://www.youtube.com/watch?v=46pgR8PobjA"
+    ],
+    "approvedOn": null
+  },
+  "2026-w46": {
+    "topic": "governance_security",
+    "idea": "Answer one buyer question: could your agent edit its own audit log?",
+    "why": "3 of the 52 governance videos that week have audit logs or approvals in the title. It is a narrow question that you can answer with a diagram of who can write to the log.",
+    "sources": [
+      "https://www.youtube.com/watch?v=5VVDAP7cdaM",
+      "https://www.youtube.com/watch?v=TrCZmWjBDVY"
+    ],
+    "approvedOn": null
+  },
+  "2026-w45": {
+    "topic": "framework",
+    "idea": "Build the same small agent in LangGraph and in CrewAI, and publish both.",
+    "why": "19 of the 42 framework videos that week name LangGraph and 12 name CrewAI, but no title compares the two.",
+    "sources": [
+      "https://www.youtube.com/watch?v=dKJV5lStgOU",
+      "https://www.youtube.com/watch?v=VmVkhaKwqg8"
+    ],
+    "approvedOn": null
+  }
+}

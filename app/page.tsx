@@ -5,6 +5,7 @@ import { evidenceSnapshot, formatSnapshotDate } from "./data/evidence-snapshot";
 import { topicSignals } from "./data/topic-signals";
 import { adoptionAsOf, adoptionCopy, adoptionRows, formatCount, formatGrowth } from "./data/adoption";
 import { angles } from "./data/angles";
+import { approvedIdea } from "./data/brief-ideas";
 import { briefCard, briefImage, briefPath, briefs, formatWeekRange } from "./data/briefs";
 
 const latest = briefs[0];
@@ -39,6 +40,7 @@ const topicId = (name: string) => topicSignals.topics.find((t) => t.name === nam
 const ideaTopic = card?.rows.length
   ? card.rows.reduce((best, row) => (row.share > best.share ? row : best)).name
   : byYoutube[0].name;
+const weekIdea = approvedIdea(latest?.week);
 const cardMax = Math.max(1, ...(card?.rows.map((row) => row.share) ?? []));
 
 export default function Home() {
@@ -65,8 +67,17 @@ export default function Home() {
                   : `${byYoutube[0].name}: ${byYoutube[0].youtubePosts} of ${topicSignals.youtubeTotal} YouTube videos`}
               </h2>
               <div className="ds-idea">
-                <h3>Content idea for the most covered topic, {ideaTopic}</h3>
-                <p>{angles[topicId(ideaTopic)]}</p>
+                {weekIdea ? (
+                  <>
+                    <h3>Content idea from this brief</h3>
+                    <p>{weekIdea.idea}</p>
+                  </>
+                ) : (
+                  <>
+                    <h3>Content idea for the most covered topic, {ideaTopic}</h3>
+                    <p>{angles[topicId(ideaTopic)]}</p>
+                  </>
+                )}
               </div>
               <div className="ds-actions">
                 <a className="ds-btn ds-btn-primary" href={latest ? briefPath(latest.week) : "/brief"}>
@@ -92,7 +103,7 @@ export default function Home() {
                   ))}
                 </ul>
                 <p className="ds-source">
-                  {latest.channels[card.channel].total} {card.unit},{" "}
+                  {latest.channels[card.channel].total} {card.unit} found with our own search terms,{" "}
                   {formatWeekRange(latest.weekStart, latest.weekEnd)}. Topics are matched by keyword and
                   were right about 55% of the time in our test, so check the sources.{" "}
                   <a href="/how-it-works#data">How we measure</a>
@@ -169,8 +180,8 @@ export default function Home() {
         <section className="ds-section" id="angles" aria-labelledby="angles-title">
           <h2 id="angles-title">Content ideas by topic</h2>
           <p className="ds-caption">
-            Most covered topic first. We write these by hand; they are not
-            generated from the posts and are not tested.
+            Most covered topic first. Standing ideas drafted with AI; they are not
+            based on this week&apos;s posts and are not tested.
           </p>
           <ul className="ds-angles">
             {byYoutube.map((topic) => (

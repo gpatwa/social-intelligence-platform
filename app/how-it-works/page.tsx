@@ -151,7 +151,9 @@ export default function HowItWorks() {
           <h2 id="data-title">Where the numbers come from</h2>
           <p className="ds-caption">
             We collect public YouTube videos, X posts and GitHub activity with our own search terms, so counts
-            describe that sample, not the whole market. The site refreshes twice a week.
+            describe that sample, not the whole market. The YouTube terms include &quot;agent governance&quot;,
+            &quot;agent guardrails&quot;, &quot;agent observability&quot; and &quot;agent reliability&quot;, which favours those
+            topics; there is no term for build vs buy. The site refreshes twice a week.
           </p>
           <p className="ds-caption">{evidenceSnapshot.measurement}</p>
           <p className="ds-source">{topicSignals.caveat}</p>

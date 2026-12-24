@@ -1,4 +1,4 @@
-// Written by hand as starting points. They are not generated from the posts.
+// Standing ideas, one per topic, drafted with AI. They are not based on a given week's posts.
 export const angles: Record<string, string> = {
   governance_security: "A checklist for approving what an agent may do, with an audit trail example.",
   reliability: "What broke after launch: retries, state and monitoring, told from one real workflow.",
