@@ -476,3 +476,7 @@ test("each brief page has its own share image, 1200 by 630, in the build", async
     assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], brief.week);
   }
 });
+
+test("the privacy page says visits are counted", async () => {
+  assert.match(await (await render("/privacy")).text(), /Cloudflare Web Analytics to count visits/);
+});
