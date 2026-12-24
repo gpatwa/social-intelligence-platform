@@ -323,6 +323,8 @@ class WeeklyTests(unittest.TestCase):
 class ExportWeeklyFailureTests(unittest.TestCase):
     def test_weekly_failure_does_not_fail_export(self):
         def fake(host, token, wh, statement, **kw):
+            if "week_start" in statement:  # weekly brief queries, tested separately
+                return []
             if "COUNT(DISTINCT" in statement or "AS period" in statement:
                 raise mod.SnapshotError("boom")
             if "gold_entity_adoption" in statement:
@@ -342,6 +344,260 @@ class ExportWeeklyFailureTests(unittest.TestCase):
         self.assertEqual(snap["youtubeTotal"], 264)
         self.assertEqual(len([l for l in err.getvalue().splitlines() if l]), 1)
         self.assertIn("without the weekly key", err.getvalue())
+
+
+def brief_rows(weeks, platforms=("youtube", "x"), total=100, days=7):
+    """Coverage rows for the given Mondays."""
+    return [(p, w, total, days) for w in weeks for p in platforms]
+
+
+class BuildBriefsTests(unittest.TestCase):
+    W1, W2, W3 = "2026-11-30", "2026-12-07", "2026-12-14"
+
+    def build(self, coverage, topics=(), tools=(), releases=(), evidence=(), as_of="2026-12-23", **kw):
+        return mod.build_briefs(list(topics), coverage, list(tools), list(releases), list(evidence), as_of, **kw)
+
+    def topic(self, brief, topic_id="mcp", platform="youtube"):
+        return next(t for t in brief["topics"] if t["id"] == topic_id)[platform]
+
+    def test_week_keys_and_sunday_end_across_year_boundary(self):
+        briefs = self.build(brief_rows(["2026-12-28", "2027-01-04"]), as_of="2027-01-11")
+        self.assertEqual(
+            [(b["week"], b["weekStart"], b["weekEnd"]) for b in briefs],
+            [("2027-w01", "2027-01-04", "2027-01-10"), ("2026-w53", "2026-12-28", "2027-01-03")],
+        )
+        json.dumps(briefs)
+
+    def test_week_not_ended_is_unpublished(self):
+        coverage = brief_rows([self.W3])
+        self.assertEqual(self.build(coverage, as_of="2026-12-20"), [])  # as_of is its Sunday
+        self.assertEqual([b["week"] for b in self.build(coverage, as_of="2026-12-21")], ["2026-w51"])
+
+    def test_both_channels_below_thresholds_is_unpublished(self):
+        self.assertEqual(self.build(brief_rows([self.W1], total=mod.BRIEF_MIN_TOTAL - 1)), [])
+        self.assertEqual(self.build(brief_rows([self.W1], days=4)), [])
+        coverage = brief_rows([self.W1], platforms=("youtube",), total=mod.BRIEF_MIN_TOTAL, days=5)
+        coverage.append(("x", self.W1, 3, 2))
+        brief = self.build(coverage)[0]
+        self.assertIsNone(self.topic(brief, platform="x")["share"])
+        self.assertEqual(self.topic(brief)["share"], 0.0)
+
+    def test_week_with_34_posts_everywhere_is_unpublished(self):
+        self.assertEqual(self.build(brief_rows([self.W1], total=34)), [])
+
+    def test_channel_week_with_99_posts_is_not_comparable(self):
+        coverage = brief_rows([self.W1, self.W2], platforms=("youtube",)) + [
+            ("x", self.W1, 99, 7), ("x", self.W2, 100, 7)]
+        new, old = self.build(coverage)
+        self.assertEqual(new["channels"]["x"]["reason"], "Previous week has only 99 posts (at least 100 needed)")
+        self.assertFalse(new["channels"]["x"]["comparable"])
+        self.assertIsNone(self.topic(new, platform="x")["call"])
+        self.assertIsNone(self.topic(old, platform="x")["share"])
+        self.assertIn("This week has only 99 posts (at least 100 needed)", old["channels"]["x"]["reason"])
+
+    def test_home_weekly_minimum_is_unchanged(self):
+        self.assertEqual(mod.MIN_TOTAL, 20)
+        weekly = mod._build_weekly([], cov(y_cur=(20, 7), y_prev=(20, 7), x_cur=(19, 7)), "2026-12-11")
+        self.assertTrue(weekly["platforms"]["youtube"]["comparable"])
+        self.assertIn("at least 20 needed", weekly["platforms"]["x"]["reason"])
+
+    def test_comparable_and_not_comparable_with_reasons(self):
+        coverage = brief_rows([self.W1, self.W2], platforms=("youtube",)) + [("x", self.W2, 12, 3)]
+        new, old = self.build(coverage)
+        self.assertEqual(new["channels"]["youtube"], {"total": 100, "activeDays": 7, "comparable": True, "reason": None})
+        x = new["channels"]["x"]
+        self.assertFalse(x["comparable"])
+        self.assertEqual(
+            x["reason"],
+            "This week has posts on only 3 of 7 days; This week has only 12 posts (at least 100 needed); "
+            "No posts previous week",
+        )
+        self.assertEqual(old["channels"]["youtube"]["reason"], "No posts previous week")
+        self.assertIsNone(self.topic(old)["changePoints"])
+        self.assertIsNone(self.topic(old)["call"])
+
+    def rules_brief(self, rule_rows):
+        """Newest brief for two weeks in which YouTube MCP rose from 10 to 30 posts."""
+        topics = [("youtube", self.W2, "mcp", 30), ("youtube", self.W1, "mcp", 10)]
+        return self.build(brief_rows([self.W1, self.W2]), topics, rule_rows=rule_rows)[0]
+
+    def test_same_main_rules_stay_comparable(self):
+        rows = [("youtube", w, r, 50) for w in (self.W1, self.W2) for r in ("a", "b")]
+        brief = self.rules_brief(rows)
+        self.assertTrue(brief["channels"]["youtube"]["comparable"])
+        self.assertEqual(self.topic(brief)["call"], "up")
+        self.assertEqual(brief["headline"], "MCP rose 20.0 points to 30.0% of YouTube videos")
+
+    def test_swapped_main_rule_is_not_comparable(self):
+        rows = [("youtube", self.W1, "a", 50), ("youtube", self.W1, "old", 50),
+                ("youtube", self.W2, "a", 50), ("youtube", self.W2, "new", 50),
+                ("x", self.W1, "q", 100), ("x", self.W2, "q", 100)]
+        brief = self.rules_brief(rows)
+        youtube = brief["channels"]["youtube"]
+        self.assertFalse(youtube["comparable"])
+        self.assertEqual(youtube["reason"], "Collection rules changed between the two weeks")
+        self.assertEqual((self.topic(brief)["changePoints"], self.topic(brief)["call"]), (None, None))
+        self.assertEqual(brief["headline"], "MCP led YouTube with 30.0% of videos")
+        self.assertTrue(brief["channels"]["x"]["comparable"])
+
+    def test_minor_rule_change_stays_comparable(self):
+        rows = [("youtube", self.W1, "a", 91), ("youtube", self.W1, "gone", 9),
+                ("youtube", self.W2, "a", 91), ("youtube", self.W2, "added", 9)]
+        self.assertTrue(self.rules_brief(rows)["channels"]["youtube"]["comparable"])
+        # At exactly 10% a rule is a main rule.
+        rows = [("youtube", self.W1, "a", 100), ("youtube", self.W2, "a", 90), ("youtube", self.W2, "added", 10)]
+        self.assertFalse(self.rules_brief(rows)["channels"]["youtube"]["comparable"])
+
+    def test_main_rule_share_moving_stays_comparable(self):
+        # Real case (YouTube, Dec 2026): a channel rule is 12% one week and 4.5% the next.
+        rows = [("youtube", self.W1, "kw", 118), ("youtube", self.W1, "chan", 17),
+                ("youtube", self.W2, "kw", 141), ("youtube", self.W2, "chan", 7)]
+        self.assertTrue(self.rules_brief(rows)["channels"]["youtube"]["comparable"])
+
+    def test_no_rule_rows_means_no_rule_check(self):
+        self.assertTrue(self.rules_brief(None)["channels"]["youtube"]["comparable"])
+
+    def test_change_and_call_match_weekly_rules(self):
+        topics = [("youtube", self.W2, "mcp", 13), ("youtube", self.W1, "mcp", 10),
+                  ("youtube", self.W2, "evals", 4)]
+        brief = self.build(brief_rows([self.W1, self.W2]), topics)[0]
+        self.assertEqual(self.topic(brief), {"count": 13, "share": 13.0, "changePoints": 3.0, "call": "up"})
+        self.assertEqual(self.topic(brief, "evals")["call"], "too few to call")
+        self.assertEqual([t["id"] for t in brief["topics"]], mod.TOPIC_IDS)
+
+    def test_headline_largest_change(self):
+        topics = [("youtube", self.W2, "mcp", 10), ("youtube", self.W1, "mcp", 20),
+                  ("x", self.W2, "reliability", 40), ("x", self.W1, "reliability", 10)]
+        brief = self.build(brief_rows([self.W1, self.W2]), topics)[0]
+        self.assertEqual(brief["headline"], "Reliability in production rose 30.0 points to 40.0% of X posts")
+
+    def test_headline_tie_youtube_then_topic_order(self):
+        topics = [("x", self.W2, "governance_security", 20), ("youtube", self.W2, "mcp", 20),
+                  ("youtube", self.W1, "evals", 20)]
+        brief = self.build(brief_rows([self.W1, self.W2]), topics)[0]
+        self.assertEqual(brief["headline"], "Evals fell 20.0 points to 0.0% of YouTube videos")
+
+    def test_headline_fallback_is_highest_share_with_ties(self):
+        topics = [("x", self.W1, "mcp", 30), ("youtube", self.W1, "mcp", 30),
+                  ("youtube", self.W1, "evals", 30)]
+        brief = self.build(brief_rows([self.W1]), topics)[0]
+        self.assertEqual(brief["headline"], "Evals led YouTube with 30.0% of videos")
+        brief = self.build(brief_rows([self.W1]), [("x", self.W1, "mcp", 30)])[0]
+        self.assertEqual(brief["headline"], "MCP led X with 30.0% of posts")
+
+    def test_tools_top_eight_and_name_fallback(self):
+        tools = [(self.W1, f"t{i}", i) for i in range(1, 11)] + [(self.W1, "alpha", 10), (self.W2, "other", 99)]
+        brief = self.build(brief_rows([self.W1]), tools=tools, entity_names={"t10": "Zed"})[0]
+        self.assertEqual(len(brief["tools"]), 8)
+        self.assertEqual([t["name"] for t in brief["tools"][:3]], ["Zed", "alpha", "t9"])
+        self.assertEqual(brief["tools"][1], {"entityId": "alpha", "name": "alpha", "mentions": 10})
+
+    def test_releases_filter_order_and_cap(self):
+        releases = [(self.W1, "o/r", f"v{i}", f"https://github.com/o/r/releases/{i}", f"2026-12-0{i}")
+                    for i in range(1, 7)]
+        releases += [(self.W1, "o/r", f"w{i}", f"https://github.com/o/r/releases/w{i}", "2026-11-30") for i in range(8)]
+        releases += [(self.W1, "o/r", "bad", "https://evil.example/x", "2026-12-06"),
+                     (self.W1, "o/r", "none", None, "2026-12-06")]
+        items = self.build(brief_rows([self.W1]), releases=releases)[0]["releases"]
+        self.assertEqual(len(items), 10)
+        self.assertEqual([r["title"] for r in items[:3]], ["v6", "v5", "v4"])
+        self.assertTrue(all(r["url"].startswith("https://github.com/") for r in items))
+
+    def test_evidence_max_three_from_that_week(self):
+        url = "https://www.youtube.com/watch?v="
+        evidence = [(self.W1, "youtube", t, "2026-12-01", url + t) for t in mod.TOPIC_IDS]
+        evidence.append((self.W2, "youtube", "mcp", "2026-12-08", url + "other"))
+        items = self.build(brief_rows([self.W1]), evidence=evidence)[0]["evidence"]
+        self.assertEqual(len(items), 3)
+        self.assertNotIn(url + "other", [i["url"] for i in items])
+
+    def test_at_most_max_briefs_newest_first(self):
+        monday = mod.dt.date(2026, 12, 14)
+        weeks = [(monday - mod.dt.timedelta(weeks=i)).isoformat() for i in range(mod.MAX_BRIEFS + 2)]
+        briefs = self.build(brief_rows(weeks), as_of="2026-12-21")
+        self.assertEqual(len(briefs), mod.MAX_BRIEFS)
+        self.assertEqual(briefs[0]["weekStart"], "2026-12-14")
+        self.assertEqual([b["weekStart"] for b in briefs], weeks[:mod.MAX_BRIEFS])
+        # The oldest published week still has its previous week to compare with.
+        self.assertTrue(briefs[-1]["channels"]["youtube"]["comparable"])
+
+    def test_evidence_query_is_capped_per_week(self):
+        sql = mod.build_queries("dev", "s", "2026-12-23")["brief_evidence"]
+        week = "CAST(CAST(date_trunc('WEEK', p.created_at) AS DATE) AS STRING)"
+        self.assertIn(
+            f"QUALIFY row_number() OVER (PARTITION BY {week} ORDER BY p.created_at DESC) "
+            f"<= {mod.BRIEF_EVIDENCE_PER_WEEK} ",
+            sql,
+        )
+        self.assertNotIn("LIMIT", sql)
+
+    def test_queries(self):
+        q = mod.build_queries("dev", "s", "2026-12-23")
+        start = mod.dt.date(2026, 12, 21) - mod.dt.timedelta(weeks=mod.BRIEF_LOOKBACK_WEEKS)
+        self.assertIn("collection_rule_id", q["brief_rules"])
+        for name in ("brief_rules", "brief_topics", "brief_coverage", "brief_tools", "brief_releases", "brief_evidence"):
+            self.assertIn("date_trunc('WEEK'", q[name])
+            self.assertIn("source_id NOT LIKE 'demo-%'", q[name])
+            self.assertIn(f"DATE'{start.isoformat()}'", q[name])
+            self.assertIn("DATE'2026-12-21'", q[name])
+            self.assertNotIn("current_date", q[name])
+        self.assertIn(mod.OFF_TOPIC_PATTERN, q["brief_evidence"])
+        self.assertNotIn("brief_topics", mod.build_queries("dev", "s"))
+
+
+class ExportBriefsTests(unittest.TestCase):
+    def export(self, brief_error=None, adoption=()):
+        statements = []
+
+        def fake(host, token, wh, statement, **kw):
+            statements.append(statement)
+            if "week_start" in statement:
+                if brief_error:
+                    raise brief_error
+                if "COUNT(DISTINCT CAST" in statement:
+                    return [["youtube", "2026-11-30", "100", "7"]]
+                if "COUNT(DISTINCT p.post_id)" in statement:
+                    return [["2026-11-30", "mcp", "3"]]
+                return []
+            if "SELECT entity_id, display_name" in statement:
+                return [["mcp", "Model Context Protocol"]]
+            if "gold_entity_adoption" in statement:
+                return list(adoption)
+            if "silver_repo_activity" in statement:
+                return RELEASES
+            if "p.source_url" in statement:
+                return [list(c) for c in CANDS]
+            if "AS period" in statement:
+                return []
+            if "pilot_topic_primary" in statement:
+                return [list(r) for r in TOPICS]
+            return [list(r) for r in TOTALS]
+
+        err = io.StringIO()
+        with mock.patch.object(mod, "run_sql", side_effect=fake), mock.patch.object(mod.sys, "stderr", err):
+            snap = mod.export("https://h", "t", "wh", "dev", "s", "2026-12-11")
+        return snap, err.getvalue(), statements
+
+    def test_briefs_added_with_names_from_name_query(self):
+        snap, err, _ = self.export()
+        self.assertEqual(err, "")
+        self.assertEqual(snap["briefs"][0]["tools"][0]["name"], "Model Context Protocol")
+
+    def test_name_query_always_runs_and_supplies_names(self):
+        snap, _, statements = self.export(adoption=[arow("mcp", "Adoption name", "o/m", 1)])
+        self.assertEqual(len([s for s in statements if "SELECT entity_id, display_name" in s]), 1)
+        self.assertEqual(snap["briefs"][0]["tools"][0]["name"], "Model Context Protocol")
+
+    def test_rules_query_is_run(self):
+        _, _, statements = self.export()
+        self.assertEqual(len([s for s in statements if "collection_rule_id" in s]), 1)
+
+    def test_query_failure_gives_empty_briefs(self):
+        for error in (mod.SnapshotError("boom"), ValueError("bad row")):
+            snap, err, _ = self.export(brief_error=error)
+            self.assertEqual(snap["briefs"], [])
+            self.assertEqual(snap["youtubeTotal"], 264)
+            self.assertIn("weekly briefs failed", err)
 
 
 class HttpTests(unittest.TestCase):

@@ -519,8 +519,19 @@ sup {
 .ds-table a,
 .ds-link-list a {
   align-items: center;
+  color: var(--accent);
   display: inline-flex;
+  font-weight: 600;
   min-height: 44px;
+}
+
+.ds-link-list a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.ds-link-list li + li {
+  border-top: 1px solid var(--border);
 }
 
 .ds-table-numeric th,

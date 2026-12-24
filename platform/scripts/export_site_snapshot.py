@@ -52,6 +52,20 @@ MIN_TOTAL = 20
 MIN_TOPIC_POSTS = 5  # below this in both windows a topic is "too few to call"
 CHANGE_POINTS = 3.0  # share change (percentage points) that counts as up or down
 WEEK_DAYS = 7
+# Weekly brief pages: ISO weeks (Monday to Sunday, UTC).
+MAX_BRIEFS = 52  # a year of weekly pages, so brief URLs stay live
+BRIEF_LOOKBACK_WEEKS = 53  # one more than MAX_BRIEFS, so each brief has a previous week
+# Higher than MIN_TOTAL: in outage weeks (24 to 34 YouTube posts) a handful of posts swings shares widely.
+BRIEF_MIN_TOTAL = 100  # posts a channel-week needs to be published or compared in a brief
+# A collection rule with at least this share of a channel-week's posts is a "main" rule.
+BRIEF_MAIN_RULE_SHARE = 0.10
+RULES_CHANGED_REASON = "Collection rules changed between the two weeks"
+BRIEF_MAX_TOOLS = 8
+BRIEF_MAX_RELEASES = 10
+BRIEF_EVIDENCE_PER_WEEK = 30  # newest candidates kept per week, so older weeks keep links
+# Names as the site shows them in topic tables (app/data/topic-signals.ts).
+BRIEF_TOPIC_NAMES = {**TOPIC_NAMES, "reliability": "Reliability in production"}
+RELEASE_URL_PREFIX = "https://github.com/"
 
 
 class SnapshotError(RuntimeError):
@@ -176,16 +190,37 @@ def weekly_windows(as_of):
     }
 
 
-def _window_problem(label, total, days):
+def _window_problem(label, total, days, verb="have", empty=None, min_total=MIN_TOTAL):
+    """verb and empty let a singular label ("This week") read correctly."""
     problems = []
     if total == 0 and days == 0:
         # One plain sentence instead of two zero-count complaints.
-        return [f"No posts in the {label.lower()}"]
+        return [empty or f"No posts in the {label.lower()}"]
     if days < MIN_ACTIVE_DAYS:
-        problems.append(f"{label} have posts on only {days} of {WEEK_DAYS} days")
-    if total < MIN_TOTAL:
-        problems.append(f"{label} have only {total} posts (at least {MIN_TOTAL} needed)")
+        problems.append(f"{label} {verb} posts on only {days} of {WEEK_DAYS} days")
+    if total < min_total:
+        problems.append(f"{label} {verb} only {total} posts (at least {min_total} needed)")
     return problems
+
+
+def _share(count, total):
+    return round(count / total * 100, 1)
+
+
+def _compare(cur, prev, cur_total, prev_total):
+    """Return (current share, previous share, change in points, call)."""
+    cs = _share(cur, cur_total)
+    ps = _share(prev, prev_total)
+    change = round(cs - ps, 1)
+    if max(cur, prev) < MIN_TOPIC_POSTS:
+        call = "too few to call"
+    elif change >= CHANGE_POINTS:
+        call = "up"
+    elif change <= -CHANGE_POINTS:
+        call = "down"
+    else:
+        call = "about the same"
+    return cs, ps, change, call
 
 
 def _build_weekly(weekly_rows, coverage_rows, as_of):
@@ -228,17 +263,7 @@ def _build_weekly(weekly_rows, coverage_rows, as_of):
             item = {"current": cur, "previous": prev,
                     "currentShare": None, "previousShare": None, "changePoints": None, "call": None}
             if platforms[k]["comparable"]:
-                cs = round(cur / cov[k]["current"]["total"] * 100, 1)
-                ps = round(prev / cov[k]["previous"]["total"] * 100, 1)
-                change = round(cs - ps, 1)
-                if max(cur, prev) < MIN_TOPIC_POSTS:
-                    call = "too few to call"
-                elif change >= CHANGE_POINTS:
-                    call = "up"
-                elif change <= -CHANGE_POINTS:
-                    call = "down"
-                else:
-                    call = "about the same"
+                cs, ps, change, call = _compare(cur, prev, cov[k]["current"]["total"], cov[k]["previous"]["total"])
                 item.update(currentShare=cs, previousShare=ps, changePoints=change, call=call)
             entry[k] = item
         topics.append(entry)
@@ -251,6 +276,173 @@ def _build_weekly(weekly_rows, coverage_rows, as_of):
         "platforms": platforms,
         "topics": topics,
     }
+
+
+def _week_key(monday):
+    year, week, _ = monday.isocalendar()
+    return f"{year}-w{week:02d}"
+
+
+def _week_date(value):
+    return dt.date.fromisoformat(str(value)[:10])
+
+
+def _brief_headline(topics):
+    keys = (("youtube", "YouTube", "YouTube videos", "videos"), ("x", "X", "X posts", "posts"))
+    movers = []
+    leaders = []
+    for channel_order, (k, channel, noun, unit) in enumerate(keys):
+        for topic_order, topic in enumerate(topics):
+            item = topic[k]
+            name = BRIEF_TOPIC_NAMES[topic["id"]]
+            if item["share"] is None:
+                continue
+            if item["call"] in ("up", "down"):
+                change = item["changePoints"]
+                verb = "rose" if item["call"] == "up" else "fell"
+                text = f"{name} {verb} {abs(change):.1f} points to {item['share']:.1f}% of {noun}"
+                movers.append(((-abs(change), channel_order, topic_order), text))
+            text = f"{name} led {channel} with {item['share']:.1f}% of {unit}"
+            leaders.append(((-item["share"], channel_order, topic_order), item["share"], text))
+    if movers:
+        return min(movers)[1]
+    if leaders:
+        _, share, text = min(leaders)
+        if share > 0:
+            return text
+    return "No tracked topic appeared in this week's posts"
+
+
+def build_briefs(topic_rows, coverage_rows, tool_rows, release_rows, evidence_rows, as_of, entity_names=None,
+                 rule_rows=None):
+    """Pure. topic_rows: [(platform, week_start, topic_id, n)];
+    coverage_rows: [(platform, week_start, total, active_days)];
+    tool_rows: [(week_start, entity_id, posts)];
+    release_rows: [(week_start, repo, title, url, date)];
+    evidence_rows: [(week_start, platform, topic_id, date, url)];
+    rule_rows: optional [(platform, week_start, collection_rule_id, n)]; a change in a channel's main
+    rules makes its week not comparable (None skips the check).
+    week_start is the Monday as YYYY-MM-DD. Returns briefs, newest first."""
+    end = weekly_windows(as_of)["asOf"]  # validates as_of
+    names = entity_names or {}
+    one_week = dt.timedelta(days=WEEK_DAYS)
+    this_monday = end - dt.timedelta(days=end.weekday())
+    # The oldest queried week is only a comparison base: its previous week is unknown.
+    oldest = this_monday - MAX_BRIEFS * one_week
+    keys = ("youtube", "x")
+
+    coverage = {}
+    for platform, week_start, total, days in coverage_rows or []:
+        key = (str(platform).strip().lower(), _week_date(week_start))
+        old_total, old_days = coverage.get(key, (0, 0))
+        coverage[key] = (old_total + (_int_or_none(total) or 0), max(old_days, _int_or_none(days) or 0))
+
+    counts = {}
+    for platform, week_start, topic_id, n in topic_rows or []:
+        key = (str(platform).strip().lower(), _week_date(week_start), topic_id)
+        counts[key] = counts.get(key, 0) + (_int_or_none(n) or 0)
+
+    rule_counts = {}
+    for platform, week_start, rule_id, n in rule_rows or []:
+        by_rule = rule_counts.setdefault((str(platform).strip().lower(), _week_date(week_start)), {})
+        by_rule[str(rule_id)] = by_rule.get(str(rule_id), 0) + (_int_or_none(n) or 0)
+    main_rules = {}
+    for key, by_rule in rule_counts.items():
+        total = sum(by_rule.values())
+        main_rules[key] = {r for r, n in by_rule.items() if total and n / total >= BRIEF_MAIN_RULE_SHARE}
+
+    def problems(platform, monday, label):
+        total, days = coverage.get((platform, monday), (0, 0))
+        return _window_problem(
+            label, total, days, verb="has", empty=f"No posts {label.lower()}", min_total=BRIEF_MIN_TOTAL
+        )
+
+    briefs = []
+    for monday in sorted({week for _, week in coverage}, reverse=True):
+        sunday = monday + dt.timedelta(days=WEEK_DAYS - 1)
+        if sunday >= end or monday < oldest:
+            continue
+        previous = monday - one_week
+        channels = {}
+        passes = {}
+        for k in keys:
+            total, days = coverage.get((k, monday), (0, 0))
+            current_problems = problems(k, monday, "This week")
+            all_problems = current_problems + problems(k, previous, "Previous week")
+            # A week without rule rows has no posts, which is already reported above.
+            # Rules changed = a main rule of one week has no posts at all in the other week
+            # (a rule was added or replaced). Main rules whose share merely moves up or down
+            # (channel upload cadence) do not count.
+            now_main, before_main = main_rules.get((k, monday)), main_rules.get((k, previous))
+            now_all = set(rule_counts.get((k, monday), {}))
+            before_all = set(rule_counts.get((k, previous), {}))
+            if now_main is not None and before_main is not None and (
+                (now_main - before_all) or (before_main - now_all)
+            ):
+                all_problems.append(RULES_CHANGED_REASON)
+            passes[k] = not current_problems
+            channels[k] = {
+                "total": total,
+                "activeDays": days,
+                "comparable": not all_problems,
+                "reason": "; ".join(all_problems) if all_problems else None,
+            }
+        if not any(passes.values()):
+            continue
+
+        topics = []
+        for topic_id in TOPIC_IDS:
+            entry = {"id": topic_id}
+            for k in keys:
+                count = counts.get((k, monday, topic_id), 0)
+                item = {"count": count, "share": None, "changePoints": None, "call": None}
+                if passes[k]:
+                    item["share"] = _share(count, channels[k]["total"])
+                if channels[k]["comparable"]:
+                    _, _, change, call = _compare(
+                        count, counts.get((k, previous, topic_id), 0),
+                        channels[k]["total"], coverage[(k, previous)][0],
+                    )
+                    item.update(changePoints=change, call=call)
+                entry[k] = item
+            topics.append(entry)
+
+        tools = {}
+        for week_start, entity_id, n in tool_rows or []:
+            if _week_date(week_start) == monday:
+                tools[str(entity_id)] = tools.get(str(entity_id), 0) + (_int_or_none(n) or 0)
+        tool_items = [{"entityId": e, "name": str(names.get(e) or e), "mentions": n} for e, n in tools.items()]
+        tool_items.sort(key=lambda t: (-t["mentions"], t["name"]))
+
+        releases = []
+        for week_start, repo, title, url, published in release_rows or []:
+            url = str(url or "")
+            if _week_date(week_start) == monday and url.startswith(RELEASE_URL_PREFIX):
+                releases.append(
+                    {"repo": str(repo), "title": str(title or repo), "url": url, "date": str(published)[:10]}
+                )
+        releases.sort(key=lambda r: r["date"], reverse=True)
+
+        evidence = _pick_evidence(
+            [row[1:] for row in evidence_rows or [] if _week_date(row[0]) == monday]
+        )
+
+        briefs.append(
+            {
+                "week": _week_key(monday),
+                "weekStart": monday.isoformat(),
+                "weekEnd": sunday.isoformat(),
+                "channels": channels,
+                "topics": topics,
+                "headline": _brief_headline(topics),
+                "tools": tool_items[:BRIEF_MAX_TOOLS],
+                "releases": releases[:BRIEF_MAX_RELEASES],
+                "evidence": evidence,
+            }
+        )
+        if len(briefs) >= MAX_BRIEFS:
+            break
+    return briefs
 
 
 def build_snapshot(totals, topic_counts, releases, candidates, as_of, adoption=None,
@@ -385,6 +577,64 @@ def _weekly_queries(posts, nondemo, as_of):
     }
 
 
+def _brief_queries(posts, repos, entities, nondemo, as_of):
+    end = weekly_windows(as_of)["asOf"]  # validates as_of; only computed dates reach SQL
+    monday = end - dt.timedelta(days=end.weekday())
+    start = monday - dt.timedelta(weeks=BRIEF_LOOKBACK_WEEKS)
+    topic_list = ", ".join(f"'{t}'" for t in TOPIC_IDS)
+
+    def week(column):
+        return f"CAST(CAST(date_trunc('WEEK', {column}) AS DATE) AS STRING)"
+
+    def span(column):
+        # Only whole weeks that ended before as_of.
+        return f"{column} >= DATE'{start.isoformat()}' AND {column} < DATE'{monday.isoformat()}'"
+
+    where = f"WHERE platform IN ('youtube', 'x') AND {nondemo} AND {span('created_at')}"
+    return {
+        "brief_topics": (
+            f"SELECT platform, {week('created_at')} AS week_start, pilot_topic_primary, COUNT(*) FROM {posts} "
+            f"{where} GROUP BY platform, {week('created_at')}, pilot_topic_primary"
+        ),
+        "brief_coverage": (
+            f"SELECT platform, {week('created_at')} AS week_start, COUNT(*), "
+            f"COUNT(DISTINCT CAST(created_at AS DATE)) FROM {posts} "
+            f"{where} GROUP BY platform, {week('created_at')}"
+        ),
+        "brief_tools": (
+            f"SELECT {week('p.created_at')} AS week_start, e.entity_id, COUNT(DISTINCT p.post_id) "
+            f"FROM {entities} e JOIN {posts} p "
+            f"ON p.tenant_id = e.tenant_id AND p.platform = e.platform AND p.post_id = e.post_id "
+            f"WHERE p.platform IN ('youtube', 'x') AND p.{nondemo} AND {span('p.created_at')} "
+            f"GROUP BY {week('p.created_at')}, e.entity_id"
+        ),
+        "brief_releases": (
+            f"SELECT {week('created_at')} AS week_start, repo_full_name, source_title, source_url, "
+            f"CAST(CAST(created_at AS DATE) AS STRING) FROM {repos} "
+            f"WHERE resource_type = 'release' AND {nondemo} AND {span('created_at')}"
+        ),
+        "brief_rules": (
+            f"SELECT platform, {week('created_at')} AS week_start, collection_rule_id, COUNT(*) FROM {posts} "
+            f"{where} GROUP BY platform, {week('created_at')}, collection_rule_id"
+        ),
+        # Same evidence rules as the "candidates" query.
+        "brief_evidence": (
+            f"SELECT {week('p.created_at')} AS week_start, p.platform, p.pilot_topic_primary, "
+            f"CAST(CAST(p.created_at AS DATE) AS STRING), p.source_url "
+            f"FROM {posts} p "
+            f"WHERE p.platform = 'youtube' AND p.{nondemo} AND {span('p.created_at')} "
+            f"AND p.pilot_topic_primary IN ({topic_list}) "
+            f"AND NOT coalesce(p.language_unsupported, false) "
+            f"AND NOT lower(p.content_text) RLIKE '{OFF_TOPIC_PATTERN}' "
+            f"AND EXISTS (SELECT 1 FROM {entities} e WHERE e.tenant_id = p.tenant_id "
+            f"AND e.platform = p.platform AND e.post_id = p.post_id) "
+            f"QUALIFY row_number() OVER (PARTITION BY {week('p.created_at')} ORDER BY p.created_at DESC) "
+            f"<= {BRIEF_EVIDENCE_PER_WEEK} "
+            f"ORDER BY p.created_at DESC"
+        ),
+    }
+
+
 def build_queries(catalog, schema, as_of=None):
     _check_ident(catalog, "catalog")
     _check_ident(schema, "schema")
@@ -397,8 +647,10 @@ def build_queries(catalog, schema, as_of=None):
     adoption_t = f"{catalog}.{schema}.gold_entity_adoption"
     repo_t = f"{catalog}.{schema}.gold_repo_adoption"
     weekly = _weekly_queries(posts, nondemo, as_of) if as_of is not None else {}
+    briefs = _brief_queries(posts, repos, entities, nondemo, as_of) if as_of is not None else {}
     return {
         **weekly,
+        **briefs,
         "adoption": (
             f"SELECT e.entity_id, e.display_name, e.github_repo, e.mentions_30d, e.stars, e.forks, "
             f"e.stars_growth_30d, r.releases_30d, CAST(CAST(r.last_release_at AS DATE) AS STRING), "
@@ -455,7 +707,30 @@ def export(host, token, warehouse_id, catalog, schema, as_of):
     except SnapshotError as exc:
         extra = {}
         print(f"week-over-week queries failed ({exc}); exporting without the weekly key", file=sys.stderr)
-    return build_snapshot(totals, topics, releases, candidates, as_of, adoption=adoption, **extra)
+    snapshot = build_snapshot(totals, topics, releases, candidates, as_of, adoption=adoption, **extra)
+    snapshot["briefs"] = _export_briefs(host, token, warehouse_id, catalog, schema, q, as_of, adoption)
+    return snapshot
+
+
+def _export_briefs(host, token, warehouse_id, catalog, schema, q, as_of, adoption):
+    """Briefs are optional: any failure gives an empty list, never a failed export."""
+    try:
+        rows = [
+            run_sql(host, token, warehouse_id, q[name])
+            for name in ("brief_topics", "brief_coverage", "brief_tools", "brief_releases", "brief_evidence")
+        ]
+        # All tracked entities (the adoption rows only cover those with a GitHub repo).
+        name_rows = run_sql(
+            host, token, warehouse_id,
+            f"SELECT entity_id, display_name FROM {catalog}.{schema}.gold_entity_adoption",
+        )
+        names = {str(r[0]): r[1] for r in name_rows if r[1]}
+        rule_rows = run_sql(host, token, warehouse_id, q["brief_rules"])
+        return build_briefs(*rows, as_of, entity_names=names, rule_rows=rule_rows)
+    except Exception as exc:  # noqa: BLE001 - run_sql messages never carry the token
+        detail = str(exc) if isinstance(exc, SnapshotError) else type(exc).__name__
+        print(f"warning: weekly briefs failed ({detail}); exporting with no briefs", file=sys.stderr)
+        return []
 
 
 def main(argv=None):

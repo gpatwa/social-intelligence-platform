@@ -79,6 +79,13 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${plexSans.variable} ${plexMono.variable}`}>
+        {/* React moves this into <head>. Page metadata would replace a metadata "alternates" entry. */}
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Social Intelligence weekly brief"
+          href={`${canonicalOrigin}/brief/rss.xml`}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

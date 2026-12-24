@@ -9,11 +9,11 @@ export const siteNavLinks = [
   { href: "/#angles", label: "Angles" },
   { href: "/#evidence", label: "Evidence" },
   { href: "/#adoption", label: "Adoption" },
-  { href: "/#status", label: "Status" },
+  { href: "/brief", label: "Weekly brief" },
   { href: "/how-it-works", label: "How it works" },
 ] as const;
 
-export type SitePage = "home" | "how-it-works" | "pilot";
+export type SitePage = "home" | "brief" | "how-it-works" | "pilot";
 
 export function SiteNav({ page }: { page: SitePage }) {
   const [open, setOpen] = useState(false);
