@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "../../site-header";
 import { SiteFooter } from "../../site-footer";
 import {
+  briefImage,
   briefPath,
   briefs,
   formatBriefChange,
@@ -35,8 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { type: "article", url, title, description, images: ["/og.png"] },
-    twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
+    openGraph: { type: "article", url, title, description, images: [briefImage(brief)] },
+    twitter: { card: "summary_large_image", title, description, images: [briefImage(brief)] },
   };
 }
 
