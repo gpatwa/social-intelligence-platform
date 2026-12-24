@@ -76,3 +76,31 @@ export function formatBriefChange(item: BriefTopicChannel): string {
   const sign = item.changePoints > 0 ? "+" : item.changePoints < 0 ? "−" : "";
   return `${sign}${Math.abs(item.changePoints).toFixed(1)} pts, ${item.call}`;
 }
+
+/** Share image drawn at build time by `scripts/build-brief-cards.mjs`. */
+export function briefImage(brief: Brief) {
+  return {
+    url: `${siteOrigin}/og/brief/${brief.week}.png`,
+    width: 1200,
+    height: 630,
+    alt: `${weekLabel(brief.week)}: ${brief.headline}`,
+  };
+}
+
+/** What the share image charts: the headline's channel and its four largest topics,
+ *  always including the topic the headline is about. */
+export function briefCard(brief: Brief) {
+  const aboutX = / of X posts$| led X /.test(brief.headline);
+  const channel = aboutX ? "x" : "youtube";
+  const rows = brief.topics
+    .flatMap((topic) => {
+      const share = topic[channel].share;
+      const name = topicName(topic.id);
+      return share === null ? [] : [{ name, share, highlight: brief.headline.startsWith(`${name} `) }];
+    })
+    .sort((a, b) => b.share - a.share);
+  const top = rows.slice(0, 4);
+  const headlineRow = rows.find((row) => row.highlight);
+  if (headlineRow && !top.includes(headlineRow)) top[top.length - 1] = headlineRow;
+  return { channel, unit: aboutX ? "X posts" : "YouTube videos", rows: top } as const;
+}

@@ -445,3 +445,16 @@ test("the sitemap lists the pages and every brief", async () => {
     assert.ok(xml.includes(entry), brief.week);
   }
 });
+
+test("each brief page has its own share image, 1200 by 630, in the build", async () => {
+  for (const brief of await readBriefs()) {
+    const html = await (await render(`/brief/${brief.week}`)).text();
+    const path = `/og/brief/${brief.week}.png`;
+    for (const tag of ['property="og:image"', 'name="twitter:image"']) {
+      assert.ok(html.includes(`<meta ${tag} content="https://signals.koraiq.dev${path}"`), `${brief.week} ${tag}`);
+    }
+    const png = await readFile(new URL(`../dist/client${path}`, import.meta.url));
+    assert.equal(png.toString("latin1", 1, 4), "PNG", brief.week);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630], brief.week);
+  }
+});
