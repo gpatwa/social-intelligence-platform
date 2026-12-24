@@ -41,7 +41,6 @@ function logo() {
 
 function card(brief) {
   const { channel, unit, rows } = data.briefCard(brief);
-  const max = Math.max(...rows.map((row) => row.share), 1);
   return box(
     {
       width: "100%",
@@ -59,7 +58,7 @@ function card(brief) {
         { fontSize: 28, color: color.muted },
         `Weekly brief: ${data.formatWeekRange(brief.weekStart, brief.weekEnd)}`,
       ),
-      box({ marginTop: 14, fontSize: 54, fontWeight: 600, lineHeight: 1.15 }, brief.headline),
+      box({ marginTop: 14, fontSize: 54, fontWeight: 600, lineHeight: 1.15 }, data.briefTitle(brief)),
     ),
     box(
       { flexDirection: "column", gap: 16 },
@@ -70,12 +69,12 @@ function card(brief) {
           box(
             { flex: 1, height: 26, backgroundColor: color.track },
             box({
-              width: `${(row.share / max) * 100}%`,
+              width: `${row.share}%`,
               height: 26,
               backgroundColor: row.highlight ? color.accent : color.quiet,
             }),
           ),
-          box({ width: 120, justifyContent: "flex-end", fontWeight: 600 }, `${row.share.toFixed(1)}%`),
+          box({ width: 120, justifyContent: "flex-end", fontWeight: 600 }, `${Math.round(row.share)}%`),
         ),
       ),
     ),

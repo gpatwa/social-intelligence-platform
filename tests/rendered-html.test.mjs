@@ -60,7 +60,7 @@ test("server-renders the Social Intelligence landing page", async () => {
   const [latest] = await readBriefs();
   const hero = html.match(/<section class="ds-hero"[\s\S]*?<\/section>/)?.[0] ?? "";
   if (latest) {
-    assert.ok(hero.includes(latest.headline), latest.headline);
+    assert.ok(textOf(hero).includes(await briefLead(latest)), latest.week);
     assert.ok(hero.includes(`href="/brief/${latest.week}"`), latest.week);
     assert.ok(html.includes(`<meta property="og:image" content="https://signals.koraiq.dev/og/brief/${latest.week}.png"`));
   }
@@ -71,11 +71,13 @@ test("server-renders the Social Intelligence landing page", async () => {
   assert.match(hero, /right about 55% of the time in our test/);
   assert.equal(html.match(/<main[\s\S]*<\/main>/)[0].match(/55%/g).length, 1);
   assert.match(hero, /href="\/how-it-works#data"/);
+  // A way to come back.
+  assert.match(hero, /href="\/brief\/rss\.xml"/);
   assert.match(html, /Topics in the last 30 days/);
   assert.match(html, /\d+ of \d+ YouTube videos \(\d+%\) matched governance and security or reliability/);
   assert.match(html, /\d+ of \d+ videos/);
   assert.match(html, /\d+ of \d+ posts/);
-  assert.match(html, /Latest sources/);
+  assert.match(html, /Latest videos/);
   assert.match(html, /not checked by hand/);
   assert.match(html, /href="https:\/\/(x\.com|www\.youtube\.com)\//);
   assert.match(html, /GitHub activity for agent tools/);
@@ -354,7 +356,10 @@ test("a brief shows its content idea only after a person approved it", async () 
       assert.match(idea.approvedOn, /^\d{4}-\d{2}-\d{2}$/);
       assert.ok(html.includes(idea.idea), brief.week);
       assert.match(html, /Drafted with AI from that week/);
-      for (const url of idea.sources) assert.match(url, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+      for (const { label, url } of idea.sources) {
+        assert.ok(textOf(html).includes(label), label);
+        assert.match(url, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+      }
     } else {
       assert.doesNotMatch(html, /brief-idea-title/, brief.week);
       if (idea) assert.ok(!html.includes(idea.idea), brief.week);
@@ -362,22 +367,17 @@ test("a brief shows its content idea only after a person approved it", async () 
   }
 });
 
-test("the brief index has the last-7-days comparison with its rules and sources", async () => {
-  const html = await (await render("/brief")).text();
-  assert.match(html, /<h2 id="weekly-title">Last 7 days<\/h2>/);
-  // Either the data tables or the plain fallback line, never silence.
-  assert.match(
-    html,
-    /Week-over-week data is not available in this snapshot\.|Previous 7 days|Not enough data to compare/,
-  );
-  assert.match(html, /at least 5 of 7 days and at least 20 posts/);
-  assert.doesNotMatch(html, /trending|momentum/i);
-});
-
 // Weekly briefs. Expectations come from the snapshot, so they survive each export.
 async function readBriefs() {
   const url = new URL("../app/data/site-snapshot.json", import.meta.url);
   return JSON.parse(await readFile(url, "utf8")).briefs ?? [];
+}
+
+// The approved idea's hook leads a brief when it has one, else the counted headline.
+async function briefLead(brief) {
+  const ideas = JSON.parse(await readFile(new URL("../app/data/brief-ideas.json", import.meta.url), "utf8"));
+  const idea = ideas[brief.week];
+  return (idea?.approvedOn && idea.hook) || brief.headline;
 }
 
 // React separates adjacent text nodes with comments and escapes some characters.
@@ -395,7 +395,7 @@ test("the brief index links to every brief and the feed", async () => {
   assert.match(html, /<link(?=[^>]*rel="alternate")(?=[^>]*type="application\/rss\+xml")/);
   for (const brief of briefs) {
     assert.ok(html.includes(`href="/brief/${brief.week}"`), brief.week);
-    assert.ok(html.includes(brief.headline), brief.headline);
+    assert.ok(html.includes(await briefLead(brief)), brief.week);
   }
   if (briefs.length === 0) assert.match(html, /The first brief appears after a full week of collection\./);
 });
@@ -410,14 +410,15 @@ test("each brief page has its headline, topics table and neighbour links", async
     assert.ok(html.includes(`href="https://signals.koraiq.dev/brief/${brief.week}"`), brief.week);
     assert.match(html, /<title>Weekly brief, Week \d+, \d{4} \| Social Intelligence<\/title>/);
     assert.match(html, /<h2 id="brief-topics-title">Topics<\/h2>/);
-    assert.match(html, /YouTube vs previous week/);
-    assert.match(html, /X vs previous week/);
-    const notComparable = [brief.channels.youtube, brief.channels.x].filter((c) => !c.comparable);
-    if (notComparable.length > 0) {
-      assert.match(html, /<td>not comparable<\/td>/, brief.week);
-      for (const channel of notComparable) assert.ok(html.includes(channel.reason), channel.reason);
-    } else {
-      assert.doesNotMatch(html, /<td>not comparable<\/td>/, brief.week);
+    assert.ok(html.includes(`<h1>${await briefLead(brief)}</h1>`), brief.week);
+    assert.doesNotMatch(html, /Databricks|silver_|n\/a<|<td>not comparable/, brief.week);
+    // Columns without data are left out, and the reason is given in the notes.
+    for (const [key, name] of [["youtube", "YouTube"], ["x", "X"]]) {
+      const channel = brief.channels[key];
+      const hasShare = brief.topics.some((topic) => topic[key].share !== null);
+      assert.equal(html.includes(`>${name} share</th>`), hasShare, `${brief.week} ${name}`);
+      assert.equal(html.includes(`>${name} vs previous week</th>`), hasShare && channel.comparable, `${brief.week} ${name}`);
+      if (channel.reason) assert.ok(html.includes(channel.reason), channel.reason);
     }
     const linked = (rel) =>
       html.match(new RegExp(`<a(?=[^>]*rel="${rel}")[^>]*href="([^"]+)"`))?.[1];

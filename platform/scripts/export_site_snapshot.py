@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import math
 import os
 import re
 import sys
@@ -50,7 +51,10 @@ AS_OF_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MIN_ACTIVE_DAYS = 5
 MIN_TOTAL = 20
 MIN_TOPIC_POSTS = 5  # below this in both windows a topic is "too few to call"
-CHANGE_POINTS = 3.0  # share change (percentage points) that counts as up or down
+CHANGE_POINTS = 3.0  # smallest share change (percentage points) worth calling up or down
+# The change must also be larger than sampling chance explains: a two-proportion z test at 99%.
+# 99% rather than 95% because up to 12 topic and channel pairs are tested each week.
+CHANGE_Z = 2.576
 WEEK_DAYS = 7
 # Weekly brief pages: ISO weeks (Monday to Sunday, UTC).
 MAX_BRIEFS = 52  # a year of weekly pages, so brief URLs stay live
@@ -207,6 +211,13 @@ def _share(count, total):
     return round(count / total * 100, 1)
 
 
+def _beyond_chance(cur, prev, cur_total, prev_total):
+    """True when the two shares differ by more than sampling chance explains."""
+    pooled = (cur + prev) / (cur_total + prev_total)
+    error = math.sqrt(pooled * (1 - pooled) * (1 / cur_total + 1 / prev_total))
+    return error > 0 and abs(cur / cur_total - prev / prev_total) / error >= CHANGE_Z
+
+
 def _compare(cur, prev, cur_total, prev_total):
     """Return (current share, previous share, change in points, call)."""
     cs = _share(cur, cur_total)
@@ -214,12 +225,10 @@ def _compare(cur, prev, cur_total, prev_total):
     change = round(cs - ps, 1)
     if max(cur, prev) < MIN_TOPIC_POSTS:
         call = "too few to call"
-    elif change >= CHANGE_POINTS:
-        call = "up"
-    elif change <= -CHANGE_POINTS:
-        call = "down"
+    elif abs(change) < CHANGE_POINTS or not _beyond_chance(cur, prev, cur_total, prev_total):
+        call = "no clear change"
     else:
-        call = "about the same"
+        call = "up" if change > 0 else "down"
     return cs, ps, change, call
 
 
@@ -287,6 +296,11 @@ def _week_date(value):
     return dt.date.fromisoformat(str(value)[:10])
 
 
+def _whole(percent):
+    """Whole percent, halves rounded up as the site does."""
+    return int(percent + 0.5)
+
+
 def _brief_headline(topics):
     keys = (("youtube", "YouTube", "YouTube videos", "videos"), ("x", "X", "X posts", "posts"))
     movers = []
@@ -300,9 +314,10 @@ def _brief_headline(topics):
             if item["call"] in ("up", "down"):
                 change = item["changePoints"]
                 verb = "rose" if item["call"] == "up" else "fell"
-                text = f"{name} {verb} {abs(change):.1f} points to {item['share']:.1f}% of {noun}"
+                before = item["share"] - change
+                text = f"{name} {verb} from {_whole(before)}% to {_whole(item['share'])}% of {noun}"
                 movers.append(((-abs(change), channel_order, topic_order), text))
-            text = f"{name} led {channel} with {item['share']:.1f}% of {unit}"
+            text = f"{name} led {channel} with {_whole(item['share'])}% of {unit}"
             leaders.append(((-item["share"], channel_order, topic_order), item["share"], text))
     if movers:
         return min(movers)[1]
