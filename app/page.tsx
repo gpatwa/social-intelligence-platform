@@ -1,40 +1,28 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
-import { PipelineStatusPanel } from "./pipeline-status";
 import { evidenceSnapshot, formatSnapshotDate } from "./data/evidence-snapshot";
 import { topicSignals } from "./data/topic-signals";
-import {
-  adoptionAsOf,
-  adoptionCaveat,
-  adoptionCopy,
-  adoptionRows,
-  formatCount,
-  formatGrowth,
-} from "./data/adoption";
-import { formatWeeklyCell, formatWeeklyChange, weekly } from "./data/weekly";
-import { briefPath, briefs } from "./data/briefs";
+import { adoptionAsOf, adoptionCopy, adoptionRows, formatCount, formatGrowth } from "./data/adoption";
+import { angles } from "./data/angles";
+import { briefCard, briefImage, briefPath, briefs, formatWeekRange } from "./data/briefs";
+
+const latest = briefs[0];
+const card = latest ? briefCard(latest) : null;
+
+const title = "Social Intelligence: what AI builders are talking about";
+const description =
+  "A weekly read on the topics AI builders cover on YouTube and X, with content ideas and links to the sources. For marketers at AI and developer-tool companies.";
+const images = latest ? [briefImage(latest)] : ["/og.png"];
 
 export const metadata: Metadata = {
+  title,
+  description,
   alternates: { canonical: "https://signals.koraiq.dev/" },
+  openGraph: { type: "website", url: "https://signals.koraiq.dev/", title, description, images },
+  twitter: { card: "summary_large_image", title, description, images },
 };
 
-const youtubeTopic = topicSignals.topics.reduce((best, t) =>
-  t.youtubePosts > best.youtubePosts ? t : best,
-);
-const kpis = [
-  { value: topicSignals.youtubeTotal.toLocaleString("en-GB"), label: "YouTube videos, 30 days" },
-  { value: topicSignals.xTotal.toLocaleString("en-GB"), label: "X posts, 30 days" },
-  {
-    value: adoptionRows.reduce((sum, r) => sum + r.releases30d, 0).toLocaleString("en-GB"),
-    label: `GitHub releases, 30 days, ${adoptionRows.length} repos`,
-  },
-  {
-    value: `${topicSignals.youtubeTotal > 0 ? Math.round((youtubeTopic.youtubePosts / topicSignals.youtubeTotal) * 100) : 0}%`,
-    // Lowercase for the sentence, but keep acronyms such as MCP intact.
-    label: `of videos about ${youtubeTopic.name === "MCP" ? youtubeTopic.name : youtubeTopic.name.toLowerCase()}`,
-  },
-];
 // Bars share one scale: the largest share (either channel) fills the track.
 const maxShare = Math.max(
   0.0001,
@@ -45,52 +33,13 @@ const maxShare = Math.max(
     ),
   ),
 );
-const githubNotes = topicSignals.topics.filter((t) => t.github);
-
-// Three findings computed from the snapshot counts. No model writes them.
 const byYoutube = [...topicSignals.topics].sort((a, b) => b.youtubePosts - a.youtubePosts);
-const topX = [...topicSignals.topics].sort((a, b) => b.xPosts - a.xPosts)[0];
-const quiet = byYoutube[byYoutube.length - 1];
-const evidenceFor = (name: string) =>
-  evidenceSnapshot.items.find((item) => name.startsWith(item.topic));
-const findings = [
-  {
-    kicker: "Most covered",
-    topic: byYoutube[0],
-    fact:
-      `${byYoutube[0].youtubePosts} of ${topicSignals.youtubeTotal} YouTube videos in 30 days.` +
-      (byYoutube[0].id === topX.id
-        ? ` Also leads on X: ${topX.xPosts} of ${topicSignals.xTotal} posts.`
-        : ""),
-  },
-  {
-    kicker: "Second most covered",
-    topic: byYoutube[1],
-    fact: `${byYoutube[1].youtubePosts} of ${topicSignals.youtubeTotal} YouTube videos in 30 days.`,
-  },
-  {
-    kicker: "Rarely covered",
-    topic: quiet,
-    fact: `${quiet.youtubePosts} of ${topicSignals.youtubeTotal} videos. A gap to write into, or a weak keyword rule: check before relying on it.`,
-  },
-];
-const weeklyPlatforms = [
-  { key: "youtube", name: "YouTube", unit: "videos" },
-  { key: "x", name: "X", unit: "posts" },
-] as const;
-const topicName = (id: string) => topicSignals.topics.find((t) => t.id === id)?.name ?? id;
-const weeklyRange = (from: string, to: string) =>
-  `${formatSnapshotDate(from)} to ${formatSnapshotDate(to)}`;
-
-// Written by hand as starting points. They are not generated from the posts.
-const angles: Record<string, string> = {
-  governance_security: "A checklist for approving what an agent may do, with an audit trail example.",
-  reliability: "What broke after launch: retries, state and monitoring, told from one real workflow.",
-  evals: "How to tell whether an agent does the job before each release.",
-  framework: "Which framework for which job, compared on one task.",
-  mcp: "Connect one internal tool to an agent, step by step.",
-  build_vs_buy: "A plain buy-or-build guide, including what switching later costs.",
-};
+const topicId = (name: string) => topicSignals.topics.find((t) => t.name === name)?.id ?? "";
+// The idea shown first belongs to the most covered topic in the latest brief.
+const ideaTopic = card?.rows.length
+  ? card.rows.reduce((best, row) => (row.share > best.share ? row : best)).name
+  : byYoutube[0].name;
+const cardMax = Math.max(1, ...(card?.rows.map((row) => row.share) ?? []));
 
 export default function Home() {
   return (
@@ -100,55 +49,63 @@ export default function Home() {
         <section className="ds-hero" id="top">
           <h1>Know what AI builders are talking about before you write</h1>
           <p className="ds-lede">
-            For marketers at AI and developer-tool companies. Topics from YouTube
-            and X, with links to the source posts, refreshed twice a week.
+            For marketers at AI and developer-tool companies. Each week: the
+            top topics, an idea to write about, and the source posts to check.
           </p>
-          <ol className="ds-findings" aria-label="Findings, last 30 days">
-            {findings.map((finding) => {
-              const evidence = evidenceFor(finding.topic.name);
-              return (
-                <li key={finding.kicker}>
-                  <span className="ds-source">{finding.kicker}</span>
-                  <h3>{finding.topic.name}</h3>
-                  <p>{finding.fact}</p>
-                  {evidence ? (
-                    <a href={evidence.url} target="_blank" rel="noopener noreferrer">
-                      See a source video ↗
-                    </a>
-                  ) : (
-                    <a href="#topics">See the counts</a>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-          <ul className="ds-kpis" aria-label="Key numbers, last 30 days">
-            {kpis.map((kpi) => (
-              <li className="ds-kpi" key={kpi.label}>
-                <span className="ds-kpi-value">{kpi.value}</span>
-                <span className="ds-kpi-label">{kpi.label}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="ds-source">
-            Source: Databricks silver tables, 30 days to {formatSnapshotDate(topicSignals.asOf)}.
-            Topic labels from keyword rules, about 55% accurate on a sealed test.
-          </p>
-          <div className="ds-actions">
-            <a className="ds-btn ds-btn-primary" href="#angles">
-              See content angles
-            </a>
-            <a className="ds-btn ds-btn-secondary" href="/how-it-works">
-              How it works
-            </a>
+          <div className="ds-lead">
+            <div>
+              <p className="ds-source">
+                {latest
+                  ? `Latest brief, ${formatWeekRange(latest.weekStart, latest.weekEnd)}`
+                  : `30 days to ${formatSnapshotDate(topicSignals.asOf)}`}
+              </p>
+              <h2>
+                {latest
+                  ? latest.headline
+                  : `${byYoutube[0].name}: ${byYoutube[0].youtubePosts} of ${topicSignals.youtubeTotal} YouTube videos`}
+              </h2>
+              <div className="ds-idea">
+                <h3>Content idea for the most covered topic, {ideaTopic}</h3>
+                <p>{angles[topicId(ideaTopic)]}</p>
+              </div>
+              <div className="ds-actions">
+                <a className="ds-btn ds-btn-primary" href={latest ? briefPath(latest.week) : "/brief"}>
+                  Read the latest brief
+                </a>
+                <a className="ds-btn ds-btn-secondary" href="#angles">
+                  More content ideas
+                </a>
+              </div>
+            </div>
+            {latest && card ? (
+              <div>
+                <h3>Share of {card.unit} by topic</h3>
+                <ul className="ds-lead-bars">
+                  {card.rows.map((row) => (
+                    <li key={row.name} data-highlight={row.highlight ? "" : undefined}>
+                      <span>{row.name}</span>
+                      <span>{row.share.toFixed(1)}%</span>
+                      <span className="ds-track" aria-hidden="true">
+                        <span className="ds-fill" style={{ width: `${(row.share / cardMax) * 100}%` }} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="ds-source">
+                  {latest.channels[card.channel].total} {card.unit},{" "}
+                  {formatWeekRange(latest.weekStart, latest.weekEnd)}. Topics are matched by keyword and
+                  were right about 55% of the time in our test, so check the sources.{" "}
+                  <a href="/how-it-works#data">How we measure</a>
+                </p>
+              </div>
+            ) : null}
           </div>
         </section>
 
         <section className="ds-section" id="topics" aria-labelledby="topics-title">
           <h2 id="topics-title">Topics in the last 30 days</h2>
           <p className="ds-caption">
-            Share of collected posts per pilot topic. Sorted by YouTube videos;
-            keyword rules, not a ranking. {topicSignals.startHere}
+            {topicSignals.startHere} Sorted by YouTube videos.
           </p>
 
           <ul className="ds-legend" aria-label="Legend">
@@ -202,112 +159,18 @@ export default function Home() {
             })}
           </ol>
 
-          {githubNotes.length > 0 ? (
-            <div className="ds-notes">
-              <h3>GitHub release notes, 30 days</h3>
-              <ul>
-                {githubNotes.map((note) => (
-                  <li key={note.id}>
-                    <b>{note.name}:</b> {note.github}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          <p className="ds-source">{topicSignals.caveat}</p>
-
-          <ul className="ds-channels" aria-label="Channels">
-            {topicSignals.channels.map((channel) => (
-              <li key={channel.name} data-state={channel.state === "Collecting" ? "on" : "off"}>
-                {channel.name} · {channel.state}
-              </li>
-            ))}
-          </ul>
-
-          <div className="ds-next">
-            <h3>What happens next</h3>
-            <ul>
-              {topicSignals.next.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section className="ds-section" id="weekly" aria-labelledby="weekly-title">
-          <h2 id="weekly-title">Week over week</h2>
-          <p className="ds-caption">
-            <a href={briefs[0] ? briefPath(briefs[0].week) : "/brief"}>Read the latest weekly brief</a>
+          <p className="ds-source">
+            Source: YouTube videos and X posts we collected, 30 days to{" "}
+            {formatSnapshotDate(topicSignals.asOf)}.{" "}
+            <a href="/how-it-works#data">How topics are matched</a>
           </p>
-          {weekly ? (
-            <>
-              <p className="ds-caption">
-                Posts per pilot topic in the last 7 days ({weeklyRange(weekly.currentFrom, weekly.currentTo)})
-                against the 7 days before ({weeklyRange(weekly.previousFrom, weekly.previousTo)}).
-              </p>
-              {weeklyPlatforms.map((platform) => {
-                const info = weekly.platforms[platform.key];
-                return (
-                  <div key={platform.key}>
-                    <h3>{platform.name}</h3>
-                    {info.comparable ? (
-                      <div className="ds-table-scroll">
-                        <table className="ds-table ds-table-numeric">
-                          <caption className="visually-hidden">
-                            {`${platform.name} ${platform.unit} per topic, last 7 days against the previous 7 days, to ${formatSnapshotDate(weekly.currentTo)}`}
-                          </caption>
-                          <thead>
-                            <tr>
-                              <th scope="col">Topic</th>
-                              <th scope="col">Last 7 days</th>
-                              <th scope="col">Previous 7 days</th>
-                              <th scope="col">Change</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {weekly.topics.map((topic) => {
-                              const item = topic[platform.key];
-                              return (
-                                <tr key={topic.id}>
-                                  <th scope="row">{topicName(topic.id)}</th>
-                                  <td>{formatWeeklyCell(item.current, item.currentShare)}</td>
-                                  <td>{formatWeeklyCell(item.previous, item.previousShare)}</td>
-                                  <td>{formatWeeklyChange(item)}</td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    ) : (
-                      <p className="ds-caption">Not enough data to compare: {info.reason}.</p>
-                    )}
-                  </div>
-                );
-              })}
-              <p className="ds-source">
-                Source: Databricks silver_social_posts, last 7 days{" "}
-                {weeklyRange(weekly.currentFrom, weekly.currentTo)}, previous 7 days{" "}
-                {weeklyRange(weekly.previousFrom, weekly.previousTo)}. Share of all posts we collected on
-                that platform in the window.
-              </p>
-              <p className="ds-source">
-                A week is compared only if it has posts on at least 5 of 7 days and at least 20 posts;
-                collection gaps can change counts. Topic labels from keyword rules, about 55% accurate on
-                a sealed test.
-              </p>
-            </>
-          ) : (
-            <p className="ds-caption">Week-over-week data is not available in this snapshot.</p>
-          )}
         </section>
 
         <section className="ds-section" id="angles" aria-labelledby="angles-title">
-          <h2 id="angles-title">Content angles to try</h2>
+          <h2 id="angles-title">Content ideas by topic</h2>
           <p className="ds-caption">
-            Suggestions written by hand for each topic, ordered by how often it
-            came up. They are not generated from the posts and are not tested.
+            Most covered topic first. We write these by hand; they are not
+            generated from the posts and are not tested.
           </p>
           <ul className="ds-angles">
             {byYoutube.map((topic) => (
@@ -320,8 +183,11 @@ export default function Home() {
         </section>
 
         <section className="ds-section" id="evidence" aria-labelledby="evidence-title">
-          <h2 id="evidence-title">Latest evidence</h2>
-          <p className="ds-caption">{evidenceSnapshot.measurement}</p>
+          <h2 id="evidence-title">Latest sources</h2>
+          <p className="ds-caption">
+            The newest YouTube videos that match a topic and name a tool. Picked
+            automatically, not checked by hand.
+          </p>
           <div className="ds-table-scroll">
             <table className="ds-table">
               <caption className="visually-hidden">
@@ -357,19 +223,15 @@ export default function Home() {
             </table>
           </div>
           <p className="ds-source">
-            Staging pilot. Static snapshot from {formatSnapshotDate(evidenceSnapshot.asOf)}, picked
-            automatically from {evidenceSnapshot.source}. Refreshed twice a week. Recommendation:
-            none approved yet. Named reviewer: first review pending. Measured result: not started.
-            No post text, author or ranking score is shown.
+            Snapshot from {formatSnapshotDate(evidenceSnapshot.asOf)}, refreshed twice a week.
           </p>
         </section>
 
         {adoptionRows.length > 0 ? (
           <section className="ds-section" id="adoption" aria-labelledby="adoption-title">
-            <h2 id="adoption-title">{adoptionCopy.heading.replace(/\.$/, "")}</h2>
+            <h2 id="adoption-title">{adoptionCopy.heading}</h2>
             <p className="ds-caption">
               {adoptionCopy.intro}
-              {adoptionAsOf ? ` Snapshot of ${formatSnapshotDate(adoptionAsOf)}.` : ""}
             </p>
 
             <div className="ds-table-scroll">
@@ -420,29 +282,12 @@ export default function Home() {
             {adoptionRows.some((r) => r.starsReset) ? (
               <p className="ds-source">* {adoptionCopy.resetFootnote}</p>
             ) : null}
-            <p className="ds-source">{adoptionCaveat(adoptionRows, adoptionAsOf, formatSnapshotDate)}</p>
             <p className="ds-source">
-              Source: Databricks gold_entity_adoption and gold_repo_adoption tables,{" "}
-              {adoptionAsOf ? formatSnapshotDate(adoptionAsOf) : "date unknown"}.
+              Source: GitHub, {adoptionAsOf ? formatSnapshotDate(adoptionAsOf) : "date unknown"}. Stars and
+              forks show attention, not production use. Mentions are keyword matches in the posts we collected.
             </p>
           </section>
         ) : null}
-
-        <PipelineStatusPanel />
-
-        <section className="ds-section" aria-labelledby="how-title">
-          <h2 id="how-title">How it works</h2>
-          <ul className="ds-link-list">
-            <li>
-              <a href="/how-it-works">How it works</a>
-              <p>The decision steps, data path, connectors and what is ready for a pilot.</p>
-            </li>
-            <li>
-              <a href="/pilot">Pilot tools</a>
-              <p>Draft a seven-day staging plan and compare agent stack options.</p>
-            </li>
-          </ul>
-        </section>
       </main>
       <SiteFooter />
     </>

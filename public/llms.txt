@@ -9,7 +9,9 @@
 - Topic counts for the last 30 days by channel (YouTube videos, X posts, GitHub releases).
 - GitHub adoption for 7 watched agent repositories: stars, 30-day star growth, forks,
   releases and mentions.
-- Live status of the data collection pipeline.
+- A weekly brief: topics, tools mentioned, GitHub releases and videos to read.
+- Content ideas per topic, written by hand and not tested.
+- Method, limits and pipeline status (on the How it works page).
 - A seven-day pilot planner and an agent-stack advisor (illustrative, not scored).
 
 ## Limits you should state when citing it

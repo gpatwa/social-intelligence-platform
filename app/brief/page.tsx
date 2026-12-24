@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "../site-header";
 import { SiteFooter } from "../site-footer";
+import { WeeklySection } from "../weekly-section";
 import { briefPath, briefs, formatWeekRange, rssPath, weekLabel } from "../data/briefs";
 
 const title = "Weekly brief | Social Intelligence";
@@ -45,6 +46,8 @@ export default function BriefIndex() {
             <a href={rssPath}>RSS feed</a>
           </p>
         </section>
+
+        <WeeklySection />
       </main>
       <SiteFooter />
     </>

@@ -38,31 +38,9 @@ export function formatGrowth(n: number | null): string {
 }
 
 export const adoptionCopy = {
-  kicker: "GitHub adoption",
-  heading: "Adoption next to the conversation.",
+  heading: "GitHub activity for agent tools",
   intro:
-    "GitHub activity for the 7 watched agent repositories, beside how often each is mentioned in collected YouTube and X posts. Ordered by stars, not ranked.",
+    "Seven open-source projects we watch, and how often each is mentioned on YouTube and X. Ordered by stars.",
   resetLabel: "Reset on GitHub",
   resetFootnote: "Star count was reset on GitHub, so 30-day growth is not shown.",
 };
-
-export function adoptionCaveat(rows: AdoptionRow[], asOf: string | null, formatDate: (iso: string) => string): string {
-  const resetNames = rows.filter((r) => r.starsReset).map((r) => r.name);
-  const parts = [
-    `GitHub snapshot from ${asOf ? formatDate(asOf) : "an unknown date"}.`,
-    "Stars and forks show attention, not production use.",
-    "Mentions come from keyword matching on collected posts and are small samples.",
-  ];
-  if (resetNames.length > 0) {
-    const list =
-      resetNames.length === 1
-        ? resetNames[0]
-        : `${resetNames.slice(0, -1).join(", ")} and ${resetNames[resetNames.length - 1]}`;
-    parts.push(
-      `${list}${resetNames.length === 1 ? "'s star count was" : " star counts were"} reset on GitHub this month, so ${
-        resetNames.length === 1 ? "its growth is" : "their growth is"
-      } not shown.`,
-    );
-  }
-  return parts.join(" ");
-}
