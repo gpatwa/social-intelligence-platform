@@ -24,6 +24,9 @@ Three tests for every section:
 - No taglines, no two-part slogans ("Find the signal. Shape what's next."), no rhetorical
   questions, no em-dash flourishes.
 - Section intro: at most two sentences. If it needs more, it belongs on a docs page.
+- Round shares to whole percent. Say "up" or "down" only when the exporter calls it (larger than
+  chance); otherwise "no clear change". Lead a brief with the approved hook when it has one.
+- Link text says what opens: "Argues for approving everything first ↗", not "Example 1".
 - Name things concretely: "264 YouTube videos", not "hundreds of signals".
 - State the accuracy limit once per page, next to the first figures, in plain words, and link to
   "Where the numbers come from" on `/how-it-works`. Do not repeat it in every section.
@@ -101,7 +104,7 @@ the site, so a reader learns it once. Sequential scales use tints of blue only.
 - Sections are separated by a 1px `--border` rule, not by alternating background bands.
 - Order on the home page: hero with the latest brief's finding, one content idea and a button to
   the brief; then topics, content ideas, sources, GitHub activity. Method, pipeline status,
-  architecture and roadmap live on `/how-it-works`; the last-7-days table lives on `/brief`.
+  architecture and roadmap live on `/how-it-works`; weekly numbers live on the brief pages.
 
 ## Elevation and shape
 

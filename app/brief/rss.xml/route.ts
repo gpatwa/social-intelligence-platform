@@ -1,4 +1,4 @@
-import { briefPath, briefs, siteOrigin, weekLabel } from "../../data/briefs";
+import { briefPath, briefTitle, briefs, siteOrigin, weekLabel } from "../../data/briefs";
 
 function escapeXml(value: string): string {
   return value
@@ -19,11 +19,11 @@ export function GET() {
     const link = escapeXml(`${siteOrigin}${briefPath(brief.week)}`);
     return [
       "    <item>",
-      `      <title>${escapeXml(`${weekLabel(brief.week)}: ${brief.headline}`)}</title>`,
+      `      <title>${escapeXml(`${weekLabel(brief.week)}: ${briefTitle(brief)}`)}</title>`,
       `      <link>${link}</link>`,
       `      <guid>${link}</guid>`,
       `      <pubDate>${publishedAt(brief.weekEnd)}</pubDate>`,
-      `      <description>${escapeXml(brief.headline)}</description>`,
+      `      <description>${escapeXml(briefTitle(brief))}</description>`,
       "    </item>",
     ].join("\n");
   });

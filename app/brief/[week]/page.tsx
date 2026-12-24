@@ -6,12 +6,14 @@ import { SiteFooter } from "../../site-footer";
 import {
   briefImage,
   briefPath,
+  briefTitle,
   briefs,
   formatBriefChange,
   formatWeekRange,
   siteOrigin,
   topicName,
   weekLabel,
+  type Brief,
 } from "../../data/briefs";
 import { formatSnapshotDate } from "../../data/evidence-snapshot";
 import { approvedIdea } from "../../data/brief-ideas";
@@ -31,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const brief = findBrief((await params).week);
   if (!brief) return {};
   const title = `Weekly brief, ${weekLabel(brief.week)} | Social Intelligence`;
-  const description = brief.headline;
+  const description = briefTitle(brief);
   const url = `${siteOrigin}${briefPath(brief.week)}`;
   return {
     title,
@@ -51,25 +53,29 @@ export default async function BriefPage({ params }: Props) {
   const older = briefs[index + 1];
   const range = formatWeekRange(brief.weekStart, brief.weekEnd);
   const idea = approvedIdea(brief.week);
+  const title = briefTitle(brief);
+  // A channel without enough posts has no shares; one that cannot be compared has no changes.
+  const columns = channels.flatMap((channel) => {
+    const info = brief.channels[channel.key];
+    if (!brief.topics.some((topic) => topic[channel.key].share !== null)) return [];
+    const cell = (topic: Brief["topics"][number]) => topic[channel.key];
+    return [
+      { label: `${channel.name} ${channel.unit}`, value: (t: Brief["topics"][number]) => String(cell(t).count) },
+      { label: `${channel.name} share`, value: (t: Brief["topics"][number]) => `${Math.round(cell(t).share ?? 0)}%` },
+      ...(info.comparable
+        ? [{ label: `${channel.name} vs previous week`, value: (t: Brief["topics"][number]) => formatBriefChange(cell(t)) }]
+        : []),
+    ];
+  });
 
   return (
     <>
       <SiteHeader page="brief" />
       <main id="main" tabIndex={-1}>
         <section className="ds-hero">
-          <h1>
-            {weekLabel(brief.week)}: {range}
-          </h1>
-          <p className="ds-lede">{brief.headline}</p>
-          {channels.map((channel) => {
-            const info = brief.channels[channel.key];
-            return (
-              <p className="ds-source" key={channel.key}>
-                {channel.name}: {info.total} {channel.unit} that week, on {info.activeDays} of 7 days.
-                {info.reason ? ` Not comparable with the previous week: ${info.reason}.` : ""}
-              </p>
-            );
-          })}
+          <p className="ds-source">Weekly brief, {range}</p>
+          <h1>{title}</h1>
+          {title === brief.headline ? null : <p className="ds-lede">{brief.headline}</p>}
         </section>
 
         {idea ? (
@@ -78,17 +84,18 @@ export default async function BriefPage({ params }: Props) {
             <h3>{idea.idea}</h3>
             <p className="ds-caption">{idea.why}</p>
             <ul className="ds-link-list">
-              {idea.sources.map((url, i) => (
-                <li key={url}>
-                  <a href={url} target="_blank" rel="noopener noreferrer">
-                    Example video {i + 1} ↗
+              {idea.sources.map((source) => (
+                <li key={source.url}>
+                  <a href={source.url} target="_blank" rel="noopener noreferrer">
+                    {source.label} ↗
                   </a>
                 </li>
               ))}
             </ul>
             <p className="ds-source">
               Topic: {topicName(idea.topic)}. Drafted with AI from that week&apos;s video titles, approved
-              by a person on {formatSnapshotDate(idea.approvedOn ?? "")}. Not tested.
+              by a person on {formatSnapshotDate(idea.approvedOn ?? "")}. Not tested. We chose the videos by
+              title and have not checked their claims.
             </p>
           </section>
         ) : null}
@@ -96,7 +103,7 @@ export default async function BriefPage({ params }: Props) {
         <section className="ds-section" aria-labelledby="brief-topics-title">
           <h2 id="brief-topics-title">Topics</h2>
           <p className="ds-caption">
-            Posts per pilot topic, {range}. Share is of all posts collected on that channel that week.
+            Posts per topic, {range}. Share is of all posts we collected on that channel that week.
           </p>
           <div className="ds-table-scroll">
             <table className="ds-table ds-table-numeric">
@@ -106,39 +113,28 @@ export default async function BriefPage({ params }: Props) {
               <thead>
                 <tr>
                   <th scope="col">Topic</th>
-                  {channels.flatMap((channel) =>
-                    [`${channel.name} ${channel.unit}`, `${channel.name} share`, `${channel.name} vs previous week`].map(
-                      (label) => (
-                        <th scope="col" key={label}>
-                          {label}
-                        </th>
-                      ),
-                    ),
-                  )}
+                  {columns.map((column) => (
+                    <th scope="col" key={column.label}>
+                      {column.label}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {brief.topics.map((topic) => (
                   <tr key={topic.id}>
                     <th scope="row">{topicName(topic.id)}</th>
-                    {channels.flatMap((channel) => {
-                      const item = topic[channel.key];
-                      return [
-                        <td key={`${channel.key}-count`}>{item.count}</td>,
-                        <td key={`${channel.key}-share`}>
-                          {item.share === null ? "n/a" : `${item.share.toFixed(1)}%`}
-                        </td>,
-                        <td key={`${channel.key}-change`}>{formatBriefChange(item)}</td>,
-                      ];
-                    })}
+                    {columns.map((column) => (
+                      <td key={column.label}>{column.value(topic)}</td>
+                    ))}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="ds-source">
-            Source: Databricks silver_social_posts, {range}. Keyword rules, about 55% accurate on a
-            sealed test. Not a ranking. No post text, author or score is shown.
+            Source: public YouTube videos and X posts we collected, {range}. A rough guide: topics are matched
+            by keyword and were right about 55% of the time in our test.
           </p>
         </section>
 
@@ -166,7 +162,7 @@ export default async function BriefPage({ params }: Props) {
                 </table>
               </div>
               <p className="ds-source">
-                Source: Databricks silver_post_entities, YouTube and X, {range}. Keyword matching;
+                Source: YouTube videos and X posts we collected, {range}. Keyword matching;
                 top {brief.tools.length} by posts.
               </p>
             </>
@@ -207,7 +203,7 @@ export default async function BriefPage({ params }: Props) {
                 </table>
               </div>
               <p className="ds-source">
-                Source: Databricks silver_repo_activity, {range}. Newest first, at most 10.
+                Source: GitHub, {range}. Newest first, at most 10.
               </p>
             </>
           ) : (
@@ -216,13 +212,13 @@ export default async function BriefPage({ params }: Props) {
         </section>
 
         <section className="ds-section" aria-labelledby="brief-posts-title">
-          <h2 id="brief-posts-title">Posts to read</h2>
+          <h2 id="brief-posts-title">Videos to watch</h2>
           {brief.evidence.length > 0 ? (
             <ul className="ds-link-list">
               {brief.evidence.map((item) => (
                 <li key={item.url}>
                   <a href={item.url} target="_blank" rel="noopener noreferrer">
-                    {item.topic}: {item.platform}, {formatSnapshotDate(item.published)} ↗
+                    {item.platform === "YouTube" ? "Video" : "Post"} on {item.topic}, {formatSnapshotDate(item.published)} ↗
                   </a>
                 </li>
               ))}
@@ -233,6 +229,23 @@ export default async function BriefPage({ params }: Props) {
           <p className="ds-source">
             Picked automatically: YouTube videos matched by a topic rule and a named technology, not
             checked by hand.
+          </p>
+        </section>
+
+        <section className="ds-section" aria-labelledby="brief-notes-title">
+          <h2 id="brief-notes-title">About the data</h2>
+          {channels.map((channel) => {
+            const info = brief.channels[channel.key];
+            return (
+              <p className="ds-source" key={channel.key}>
+                {channel.name}: {info.total} {channel.unit} that week, on {info.activeDays} of 7 days.
+                {info.reason ? ` Not comparable with the previous week: ${info.reason}.` : ""}
+              </p>
+            );
+          })}
+          <p className="ds-source">
+            We say up or down only when a change is larger than chance would explain in a sample this
+            size. <a href="/how-it-works#data">How we measure</a>
           </p>
         </section>
 

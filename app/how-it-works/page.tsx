@@ -155,6 +155,10 @@ export default function HowItWorks() {
             &quot;agent guardrails&quot;, &quot;agent observability&quot; and &quot;agent reliability&quot;, which favours those
             topics; there is no term for build vs buy. The site refreshes twice a week.
           </p>
+          <p className="ds-caption">
+            A weekly change is called up or down only if it is at least 3 points and passes a 99% two-proportion
+            test. With about 150 videos a week, that takes a move of roughly 12 points.
+          </p>
           <p className="ds-caption">{evidenceSnapshot.measurement}</p>
           <p className="ds-source">{topicSignals.caveat}</p>
           <ul className="ds-channels" aria-label="Channels">

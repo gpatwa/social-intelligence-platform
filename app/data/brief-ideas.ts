@@ -6,9 +6,10 @@ import ideas from "./brief-ideas.json";
 
 export type BriefIdea = {
   topic: string;
+  hook?: string; // leads the page and share card instead of the counted headline
   idea: string;
   why: string;
-  sources: string[];
+  sources: { label: string; url: string }[]; // labels describe the video title, not a viewing
   approvedOn: string | null; // ISO date the owner approved it
 };
 

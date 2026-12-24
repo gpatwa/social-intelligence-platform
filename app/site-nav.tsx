@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 export const siteNavLinks = [
   { href: "/#topics", label: "Topics" },
   { href: "/#angles", label: "Content ideas" },
-  { href: "/#evidence", label: "Sources" },
+  { href: "/#evidence", label: "Latest videos" },
   { href: "/#adoption", label: "GitHub activity" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/pilot", label: "Pilot tools" },

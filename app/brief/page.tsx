@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "../site-header";
 import { SiteFooter } from "../site-footer";
-import { WeeklySection } from "../weekly-section";
-import { briefPath, briefs, formatWeekRange, rssPath, weekLabel } from "../data/briefs";
+import { briefPath, briefTitle, briefs, formatWeekRange, rssPath, weekLabel } from "../data/briefs";
 
 const title = "Weekly brief | Social Intelligence";
 const description =
@@ -25,8 +24,7 @@ export default function BriefIndex() {
           <h1>Weekly brief</h1>
           <p className="ds-lede">
             What marketers at AI and developer-tool companies are hearing about, week by week, from
-            YouTube and X posts and GitHub releases. Counts come from keyword rules, about 55%
-            accurate on a sealed test.
+            YouTube and X posts and GitHub releases. A new brief comes out at the start of each week.
           </p>
           {briefs.length > 0 ? (
             <ul className="ds-link-list">
@@ -35,7 +33,7 @@ export default function BriefIndex() {
                   <a href={briefPath(brief.week)}>
                     {weekLabel(brief.week)}: {formatWeekRange(brief.weekStart, brief.weekEnd)}
                   </a>
-                  <p>{brief.headline}</p>
+                  <p>{briefTitle(brief)}</p>
                 </li>
               ))}
             </ul>
@@ -46,8 +44,6 @@ export default function BriefIndex() {
             <a href={rssPath}>RSS feed</a>
           </p>
         </section>
-
-        <WeeklySection />
       </main>
       <SiteFooter />
     </>

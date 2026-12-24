@@ -4,7 +4,9 @@
 
 import snapshot from "./site-snapshot.json";
 import { topicSignals } from "./topic-signals";
-import type { WeeklyCall } from "./weekly";
+import { approvedIdea } from "./brief-ideas";
+
+export type WeeklyCall = "up" | "down" | "no clear change" | "too few to call";
 
 export type BriefTopicChannel = {
   count: number;
@@ -73,8 +75,13 @@ export function topicName(id: string): string {
 
 export function formatBriefChange(item: BriefTopicChannel): string {
   if (item.call === null || item.changePoints === null) return "not comparable";
-  const sign = item.changePoints > 0 ? "+" : item.changePoints < 0 ? "−" : "";
-  return `${sign}${Math.abs(item.changePoints).toFixed(1)} pts, ${item.call}`;
+  if (item.call !== "up" && item.call !== "down") return item.call;
+  return `${item.call} ${Math.round(Math.abs(item.changePoints))} points`;
+}
+
+/** What leads the brief: the approved idea's hook if it has one, else the counted headline. */
+export function briefTitle(brief: Brief): string {
+  return approvedIdea(brief.week)?.hook ?? brief.headline;
 }
 
 /** Share image drawn at build time by `scripts/build-brief-cards.mjs`. */
@@ -83,20 +90,21 @@ export function briefImage(brief: Brief) {
     url: `${siteOrigin}/og/brief/${brief.week}.png`,
     width: 1200,
     height: 630,
-    alt: `${weekLabel(brief.week)}: ${brief.headline}`,
+    alt: `${weekLabel(brief.week)}: ${briefTitle(brief)}`,
   };
 }
 
 /** What the share image charts: the headline's channel and its four largest topics,
- *  always including the topic the headline is about. */
+ *  always including the topic the brief leads with. */
 export function briefCard(brief: Brief) {
-  const aboutX = / of X posts$| led X /.test(brief.headline);
+  const aboutX = / of X posts$| led X with /.test(brief.headline);
+  const leadTopic = approvedIdea(brief.week)?.hook ? topicName(approvedIdea(brief.week)?.topic ?? "") : null;
   const channel = aboutX ? "x" : "youtube";
   const rows = brief.topics
     .flatMap((topic) => {
       const share = topic[channel].share;
       const name = topicName(topic.id);
-      return share === null ? [] : [{ name, share, highlight: brief.headline.startsWith(`${name} `) }];
+      return share === null ? [] : [{ name, share, highlight: leadTopic ? name === leadTopic : brief.headline.startsWith(`${name} `) }];
     })
     .sort((a, b) => b.share - a.share);
   const top = rows.slice(0, 4);

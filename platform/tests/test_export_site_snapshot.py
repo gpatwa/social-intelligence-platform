@@ -224,9 +224,9 @@ class WeeklyTests(unittest.TestCase):
 
     def test_shares_use_all_post_denominator(self):
         # 100 total posts in the window, only 10 of them on a pilot topic.
-        item = self.call(10, 5, total_cur=200, total_prev=50)
-        self.assertEqual((item["currentShare"], item["previousShare"]), (5.0, 10.0))
-        self.assertEqual(item["changePoints"], -5.0)
+        item = self.call(10, 15, total_cur=200, total_prev=50)
+        self.assertEqual((item["currentShare"], item["previousShare"]), (5.0, 30.0))
+        self.assertEqual(item["changePoints"], -25.0)
         self.assertEqual(item["call"], "down")
 
     def test_share_rounding(self):
@@ -234,26 +234,31 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(item["currentShare"], 3.3)
 
     def test_calls(self):
-        self.assertEqual(self.call(20, 10)["call"], "up")
-        self.assertEqual(self.call(10, 20)["call"], "down")
-        self.assertEqual(self.call(10, 11)["call"], "about the same")
+        self.assertEqual(self.call(30, 10)["call"], "up")
+        self.assertEqual(self.call(10, 30)["call"], "down")
+        self.assertEqual(self.call(10, 11)["call"], "no clear change")
         self.assertEqual(self.call(2, 4)["call"], "too few to call")
 
+    def test_change_within_chance_is_not_called(self):
+        # Real case (YouTube, week 51 of 2026): 38 of 142 to 32 of 154 was published as "fell 6.0 points".
+        item = self.call(32, 38, total_cur=154, total_prev=142)
+        self.assertEqual((item["changePoints"], item["call"]), (-6.0, "no clear change"))
+        # The same shares are a real change in a sample 20 times larger.
+        self.assertEqual(self.call(640, 760, total_cur=3080, total_prev=2840)["call"], "down")
+
     def test_boundary_three_points(self):
-        up = self.call(13, 10)
-        self.assertEqual((up["changePoints"], up["call"]), (3.0, "up"))
-        down = self.call(10, 13)
-        self.assertEqual((down["changePoints"], down["call"]), (-3.0, "down"))
-        near = self.call(12, 10)
-        self.assertEqual((near["changePoints"], near["call"]), (2.0, "about the same"))
-        self.assertEqual(self.call(10, 12)["changePoints"], -2.0)
+        # Large samples, so only the 3-point minimum decides.
+        self.assertEqual(self.call(13000, 10000, 100000, 100000)["call"], "up")
+        self.assertEqual(self.call(10000, 13000, 100000, 100000)["call"], "down")
+        self.assertEqual(self.call(12900, 10000, 100000, 100000)["call"], "no clear change")
 
     def test_boundary_five_posts(self):
         # Large change but max(current, previous) is 4: too few. At 5: called.
         self.assertEqual(self.call(4, 0)["call"], "too few to call")
         self.assertEqual(self.call(0, 4)["call"], "too few to call")
-        self.assertEqual(self.call(5, 0)["call"], "up")
-        self.assertEqual(self.call(0, 5)["call"], "down")
+        self.assertEqual(self.call(5, 0)["call"], "no clear change")
+        self.assertEqual(self.call(8, 0)["call"], "up")
+        self.assertEqual(self.call(0, 8)["call"], "down")
 
     def test_missing_topic_rows_are_zero(self):
         snap = self.build([])
@@ -426,7 +431,7 @@ class BuildBriefsTests(unittest.TestCase):
         brief = self.rules_brief(rows)
         self.assertTrue(brief["channels"]["youtube"]["comparable"])
         self.assertEqual(self.topic(brief)["call"], "up")
-        self.assertEqual(brief["headline"], "MCP rose 20.0 points to 30.0% of YouTube videos")
+        self.assertEqual(brief["headline"], "MCP rose from 10% to 30% of YouTube videos")
 
     def test_swapped_main_rule_is_not_comparable(self):
         rows = [("youtube", self.W1, "a", 50), ("youtube", self.W1, "old", 50),
@@ -437,7 +442,7 @@ class BuildBriefsTests(unittest.TestCase):
         self.assertFalse(youtube["comparable"])
         self.assertEqual(youtube["reason"], "Collection rules changed between the two weeks")
         self.assertEqual((self.topic(brief)["changePoints"], self.topic(brief)["call"]), (None, None))
-        self.assertEqual(brief["headline"], "MCP led YouTube with 30.0% of videos")
+        self.assertEqual(brief["headline"], "MCP led YouTube with 30% of videos")
         self.assertTrue(brief["channels"]["x"]["comparable"])
 
     def test_minor_rule_change_stays_comparable(self):
@@ -461,7 +466,7 @@ class BuildBriefsTests(unittest.TestCase):
         topics = [("youtube", self.W2, "mcp", 13), ("youtube", self.W1, "mcp", 10),
                   ("youtube", self.W2, "evals", 4)]
         brief = self.build(brief_rows([self.W1, self.W2]), topics)[0]
-        self.assertEqual(self.topic(brief), {"count": 13, "share": 13.0, "changePoints": 3.0, "call": "up"})
+        self.assertEqual(self.topic(brief), {"count": 13, "share": 13.0, "changePoints": 3.0, "call": "no clear change"})
         self.assertEqual(self.topic(brief, "evals")["call"], "too few to call")
         self.assertEqual([t["id"] for t in brief["topics"]], mod.TOPIC_IDS)
 
@@ -469,21 +474,21 @@ class BuildBriefsTests(unittest.TestCase):
         topics = [("youtube", self.W2, "mcp", 10), ("youtube", self.W1, "mcp", 20),
                   ("x", self.W2, "reliability", 40), ("x", self.W1, "reliability", 10)]
         brief = self.build(brief_rows([self.W1, self.W2]), topics)[0]
-        self.assertEqual(brief["headline"], "Reliability in production rose 30.0 points to 40.0% of X posts")
+        self.assertEqual(brief["headline"], "Reliability in production rose from 10% to 40% of X posts")
 
     def test_headline_tie_youtube_then_topic_order(self):
         topics = [("x", self.W2, "governance_security", 20), ("youtube", self.W2, "mcp", 20),
                   ("youtube", self.W1, "evals", 20)]
         brief = self.build(brief_rows([self.W1, self.W2]), topics)[0]
-        self.assertEqual(brief["headline"], "Evals fell 20.0 points to 0.0% of YouTube videos")
+        self.assertEqual(brief["headline"], "Evals fell from 20% to 0% of YouTube videos")
 
     def test_headline_fallback_is_highest_share_with_ties(self):
         topics = [("x", self.W1, "mcp", 30), ("youtube", self.W1, "mcp", 30),
                   ("youtube", self.W1, "evals", 30)]
         brief = self.build(brief_rows([self.W1]), topics)[0]
-        self.assertEqual(brief["headline"], "Evals led YouTube with 30.0% of videos")
+        self.assertEqual(brief["headline"], "Evals led YouTube with 30% of videos")
         brief = self.build(brief_rows([self.W1]), [("x", self.W1, "mcp", 30)])[0]
-        self.assertEqual(brief["headline"], "MCP led X with 30.0% of posts")
+        self.assertEqual(brief["headline"], "MCP led X with 30% of posts")
 
     def test_tools_top_eight_and_name_fallback(self):
         tools = [(self.W1, f"t{i}", i) for i in range(1, 11)] + [(self.W1, "alpha", 10), (self.W2, "other", 99)]

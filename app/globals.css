@@ -279,6 +279,7 @@ sup {
   padding: 24px;
 }
 
+.ds-hero > .ds-source:first-child,
 .ds-lead .ds-source:first-child {
   margin: 0 0 8px;
 }
@@ -300,6 +301,12 @@ sup {
 .ds-lead .ds-source a {
   color: var(--accent);
   text-decoration: underline;
+}
+
+.ds-lead .ds-lead-why {
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin: 8px 0 0;
 }
 
 .ds-idea {

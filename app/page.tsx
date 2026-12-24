@@ -6,7 +6,7 @@ import { topicSignals } from "./data/topic-signals";
 import { adoptionAsOf, adoptionCopy, adoptionRows, formatCount, formatGrowth } from "./data/adoption";
 import { angles } from "./data/angles";
 import { approvedIdea } from "./data/brief-ideas";
-import { briefCard, briefImage, briefPath, briefs, formatWeekRange } from "./data/briefs";
+import { briefCard, briefImage, briefPath, briefTitle, briefs, formatWeekRange, rssPath } from "./data/briefs";
 
 const latest = briefs[0];
 const card = latest ? briefCard(latest) : null;
@@ -41,7 +41,6 @@ const ideaTopic = card?.rows.length
   ? card.rows.reduce((best, row) => (row.share > best.share ? row : best)).name
   : byYoutube[0].name;
 const weekIdea = approvedIdea(latest?.week);
-const cardMax = Math.max(1, ...(card?.rows.map((row) => row.share) ?? []));
 
 export default function Home() {
   return (
@@ -63,9 +62,10 @@ export default function Home() {
               </p>
               <h2>
                 {latest
-                  ? latest.headline
+                  ? briefTitle(latest)
                   : `${byYoutube[0].name}: ${byYoutube[0].youtubePosts} of ${topicSignals.youtubeTotal} YouTube videos`}
               </h2>
+              {weekIdea ? <p className="ds-lead-why">{weekIdea.why}</p> : null}
               <div className="ds-idea">
                 {weekIdea ? (
                   <>
@@ -87,6 +87,9 @@ export default function Home() {
                   More content ideas
                 </a>
               </div>
+              <p className="ds-source">
+                A new brief comes out at the start of each week. <a href={rssPath}>Follow by RSS</a>
+              </p>
             </div>
             {latest && card ? (
               <div>
@@ -95,17 +98,17 @@ export default function Home() {
                   {card.rows.map((row) => (
                     <li key={row.name} data-highlight={row.highlight ? "" : undefined}>
                       <span>{row.name}</span>
-                      <span>{row.share.toFixed(1)}%</span>
+                      <span>{Math.round(row.share)}%</span>
                       <span className="ds-track" aria-hidden="true">
-                        <span className="ds-fill" style={{ width: `${(row.share / cardMax) * 100}%` }} />
+                        <span className="ds-fill" style={{ width: `${row.share}%` }} />
                       </span>
                     </li>
                   ))}
                 </ul>
                 <p className="ds-source">
                   {latest.channels[card.channel].total} {card.unit} found with our own search terms,{" "}
-                  {formatWeekRange(latest.weekStart, latest.weekEnd)}. Topics are matched by keyword and
-                  were right about 55% of the time in our test, so check the sources.{" "}
+                  {formatWeekRange(latest.weekStart, latest.weekEnd)}. A rough guide, not
+                  a measurement: topics are matched by keyword and were right about 55% of the time in our test.{" "}
                   <a href="/how-it-works#data">How we measure</a>
                 </p>
               </div>
@@ -194,7 +197,7 @@ export default function Home() {
         </section>
 
         <section className="ds-section" id="evidence" aria-labelledby="evidence-title">
-          <h2 id="evidence-title">Latest sources</h2>
+          <h2 id="evidence-title">Latest videos</h2>
           <p className="ds-caption">
             The newest YouTube videos that match a topic and name a tool. Picked
             automatically, not checked by hand.
@@ -209,7 +212,7 @@ export default function Home() {
                   <th scope="col">Date</th>
                   <th scope="col">Platform</th>
                   <th scope="col">Topic</th>
-                  <th scope="col">Source link</th>
+                  <th scope="col">Video</th>
                 </tr>
               </thead>
               <tbody>
@@ -222,9 +225,9 @@ export default function Home() {
                     <td>{item.topic}</td>
                     <td>
                       <a href={item.url} target="_blank" rel="noopener noreferrer">
-                        Open ↗
+                        Watch ↗
                         <span className="visually-hidden">
-                          {` (${item.platform} post from ${formatSnapshotDate(item.published)}, opens in a new tab)`}
+                          {` (${item.topic}, ${formatSnapshotDate(item.published)}, opens in a new tab)`}
                         </span>
                       </a>
                     </td>
