@@ -14,6 +14,7 @@ import {
   weekLabel,
 } from "../../data/briefs";
 import { formatSnapshotDate } from "../../data/evidence-snapshot";
+import { approvedIdea } from "../../data/brief-ideas";
 
 type Props = { params: Promise<{ week: string }> };
 
@@ -49,6 +50,7 @@ export default async function BriefPage({ params }: Props) {
   const newer = briefs[index - 1];
   const older = briefs[index + 1];
   const range = formatWeekRange(brief.weekStart, brief.weekEnd);
+  const idea = approvedIdea(brief.week);
 
   return (
     <>
@@ -69,6 +71,27 @@ export default async function BriefPage({ params }: Props) {
             );
           })}
         </section>
+
+        {idea ? (
+          <section className="ds-section" aria-labelledby="brief-idea-title">
+            <h2 id="brief-idea-title">Content idea</h2>
+            <h3>{idea.idea}</h3>
+            <p className="ds-caption">{idea.why}</p>
+            <ul className="ds-link-list">
+              {idea.sources.map((url, i) => (
+                <li key={url}>
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    Example video {i + 1} ↗
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="ds-source">
+              Topic: {topicName(idea.topic)}. Drafted with AI from that week&apos;s video titles, approved
+              by a person on {formatSnapshotDate(idea.approvedOn ?? "")}. Not tested.
+            </p>
+          </section>
+        ) : null}
 
         <section className="ds-section" aria-labelledby="brief-topics-title">
           <h2 id="brief-topics-title">Topics</h2>

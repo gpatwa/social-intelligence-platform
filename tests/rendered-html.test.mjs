@@ -64,7 +64,8 @@ test("server-renders the Social Intelligence landing page", async () => {
     assert.ok(hero.includes(`href="/brief/${latest.week}"`), latest.week);
     assert.ok(html.includes(`<meta property="og:image" content="https://signals.koraiq.dev/og/brief/${latest.week}.png"`));
   }
-  assert.match(hero, /Content idea for the most covered topic, /);
+  assert.match(hero, /Content idea (from this brief|for the most covered topic, )/);
+  assert.match(hero, /found with our own search terms/);
   assert.match(hero, /Read the latest brief/);
   // The accuracy limit is on the first screen, once, and the method is one click away.
   assert.match(hero, /right about 55% of the time in our test/);
@@ -340,8 +341,25 @@ test("the deploy smoke test looks for text the home page really renders", async 
 
 test("content ideas say how they were made", async () => {
   const html = await (await render()).text();
-  assert.match(html, /We write these by hand/);
-  assert.match(html, /not generated from the posts and are not tested|not\s+generated from the posts and are not tested/);
+  assert.match(html, /Standing ideas drafted with AI/);
+  assert.doesNotMatch(html, /by hand;/);
+});
+
+test("a brief shows its content idea only after a person approved it", async () => {
+  const ideas = JSON.parse(await readFile(new URL("../app/data/brief-ideas.json", import.meta.url), "utf8"));
+  for (const brief of await readBriefs()) {
+    const html = await (await render(`/brief/${brief.week}`)).text();
+    const idea = ideas[brief.week];
+    if (idea?.approvedOn) {
+      assert.match(idea.approvedOn, /^\d{4}-\d{2}-\d{2}$/);
+      assert.ok(html.includes(idea.idea), brief.week);
+      assert.match(html, /Drafted with AI from that week/);
+      for (const url of idea.sources) assert.match(url, /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+    } else {
+      assert.doesNotMatch(html, /brief-idea-title/, brief.week);
+      if (idea) assert.ok(!html.includes(idea.idea), brief.week);
+    }
+  }
 });
 
 test("the brief index has the last-7-days comparison with its rules and sources", async () => {

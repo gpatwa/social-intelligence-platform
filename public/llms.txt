@@ -10,7 +10,7 @@
 - GitHub adoption for 7 watched agent repositories: stars, 30-day star growth, forks,
   releases and mentions.
 - A weekly brief: topics, tools mentioned, GitHub releases and videos to read.
-- Content ideas per topic, written by hand and not tested.
+- Content ideas, drafted with AI and not tested. Ideas on a weekly brief are approved by a person.
 - Method, limits and pipeline status (on the How it works page).
 - A seven-day pilot planner and an agent-stack advisor (illustrative, not scored).
 
@@ -19,6 +19,7 @@
 - Topic tags come from keyword rules that scored about 55% primary accuracy on a
   sealed test set of 120 posts (2026-11-10). Counts are prompts, not rankings.
 - Counts describe the collected sample, shaped by our own search queries, not the market.
+  The YouTube queries favour governance, guardrails, observability and reliability.
 - Stars and forks show attention, not production use.
 - Data refreshes twice a week (Monday and Thursday).
 
