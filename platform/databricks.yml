@@ -55,6 +55,9 @@ variables:
   youtube_collect_replies:
     description: Whether the pilot follows comment threads for replies
     default: "false"
+  youtube_statistics_retention_days:
+    description: Days to keep YouTube view, like and comment counts (1-15; YouTube's limit is 30 including cleanup)
+    default: "10"
   x_source_id:
     description: Control-plane identifier for the X recent-search connector
     default: x-api-v2

@@ -135,6 +135,32 @@ databricks bundle run social_intelligence_youtube_ingestion -t dev
 Checkpoint files contain cursors, quota counters, and operational metadata but
 no API credentials or response payloads.
 
+## Statistics retention
+
+YouTube's developer policies (III.E.4) do not allow statistics read with an API
+key to be stored for more than 30 days. The `expire_youtube_statistics` task
+(`notebooks/17_expire_youtube_statistics.py`) runs before each analytics refresh:
+
+- counts older than `youtube_statistics_retention_days` (default 10) are removed
+  from raw events, and the events are marked `statistics_expired_at`;
+- landing files that hold expired counts are deleted once their events are in the
+  raw table, so those files can no longer be replayed;
+- `VACUUM` removes table versions older than 7 days from the raw and derived tables.
+
+With the Monday and Thursday schedule, a count is gone at most 25 days after
+collection (10, plus 4 until the next run, plus 11 for table history). One missed
+run stays within 30 days; longer outages need a manual run. Run the notebook with
+`mode=report` to see what would be removed without changing anything.
+
+After expiry, views, likes and comments read as 0, as they do for videos whose
+counts were never fetched. Averages over periods longer than the retention window
+therefore understate engagement.
+
+Not covered: titles, descriptions and other YouTube data, which the same policy
+also limits to 30 days unless refreshed; scores saved in the decision tables;
+Snowflake, where publishing is off (add expiry there before turning it on); and
+CSV exports kept outside the pipeline.
+
 ## Data and policy boundary
 
 Public API availability does not remove provider-policy obligations. Before a
