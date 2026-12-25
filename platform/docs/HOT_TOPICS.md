@@ -30,9 +30,14 @@ python -m social_intelligence.hot_topics score --data hot-topics-data.json --top
 - **Size, 30%:** HN points and comments, estimated stars gained and channels, each ranked within its own source.
 - **Spread, 30%:** how many sources back the topic, and how many stories, repository owners and channels.
 
-A channel has one vote per topic. **Hot** needs two sources. One source alone is
-named as such, and a topic that slows in every source is **Cooling**. The weights
-are a starting guess.
+A channel has one vote per topic. **Hot** needs two sources and a rise of at least a
+quarter in one of them. A rising topic with one source is named for that source.
+**Steady** topics are big but not rising. A topic is **Cooling** when at least half of
+its sources are below their usual level, or under half of last week. The weights and
+thresholds are starting guesses, set on one week of data.
+
+Repository descriptions often list every tool they support, so a broad topic can set
+narrower `repoMatch` patterns.
 
 ## Limits
 
@@ -40,7 +45,8 @@ are a starting guess.
 - Stars gained are estimated from a new repository's age. Established repositories
   need saved daily counts, so they are not scored yet.
 - Repositories with 150 or more stars and no forks, or spam wording, are dropped.
-  Doubtful ones are counted for review and do not affect a score.
+  Doubtful ones are counted for review and do not affect a score. Weekly repository counts
+  are scaled to the average week, because spam fills a different share of each top 300.
 - No view counts or paid-placement flags: YouTube refuses this project's detail lookups with
   `quotaExceeded`. A run uses about 28 of the 100 daily search calls.
 
