@@ -37,6 +37,7 @@ YOUNG_REPO_DAYS = 14
 HN_MIN_STORIES, HN_MIN_ENGAGEMENT, HN_SINGLE_STORY = 2, 300, 1000
 REPO_MIN_OWNERS, REPO_MIN_WEEK_STARS = 2, 1000
 CHANNEL_MIN = 2
+RISING = 1.25  # at least a quarter above the usual weekly level in one source
 WEIGHTS = {"speed": 0.4, "size": 0.3, "spread": 0.3}
 
 SPAM_TEXT = re.compile(
@@ -215,16 +216,34 @@ def _percentiles(values: Mapping[str, float]) -> dict[str, float]:
     }
 
 
-def _matcher(topic: Mapping[str, Any]) -> Callable[[str], bool]:
-    include = [re.compile(pattern, re.I) for pattern in topic["match"]]
+def _matcher(topic: Mapping[str, Any], key: str = "match") -> Callable[[str], bool]:
+    include = [re.compile(pattern, re.I) for pattern in topic.get(key, topic["match"])]
     exclude = [re.compile(pattern, re.I) for pattern in topic.get("exclude", [])]
     return lambda text: any(p.search(text) for p in include) and not any(p.search(text) for p in exclude)
 
 
-def _measure(topic: Mapping[str, Any], data: Mapping[str, Any], repos: Iterable[Mapping[str, Any]], as_of: date):
-    matches = _matcher(topic)
+def _repo_scale(repos: Iterable[Mapping[str, Any]], as_of: date) -> list[float]:
+    """Per-week factors that make repository counts comparable.
 
-    def weeks(rows: Iterable[Mapping[str, Any]], text: Callable[[Mapping[str, Any]], str]):
+    Each week holds the top 300 before spam is removed, and spam takes a very
+    different share from week to week, so counts are scaled to the average week.
+    """
+    totals = [0] * WEEKS
+    for repo in repos:
+        index = _week_index(date.fromisoformat(repo["date"]), as_of)
+        if index is not None:
+            totals[index] += 1
+    average = sum(totals) / WEEKS
+    return [average / total if total else 0.0 for total in totals]
+
+
+def _measure(topic: Mapping[str, Any], data: Mapping[str, Any], repos: Sequence[Mapping[str, Any]], as_of: date):
+    matches = _matcher(topic)
+    # Repository descriptions often list every tool they support, so a broad topic
+    # can set narrower ``repoMatch`` patterns.
+    repo_matches = _matcher(topic, "repoMatch")
+
+    def weeks(rows: Iterable[Mapping[str, Any]], text: Callable[[Mapping[str, Any]], str], matches=matches):
         out: list[list[Mapping[str, Any]]] = [[] for _ in range(WEEKS)]
         for row in rows:
             index = _week_index(date.fromisoformat(row["date"]), as_of)
@@ -234,7 +253,8 @@ def _measure(topic: Mapping[str, Any], data: Mapping[str, Any], repos: Iterable[
 
     hn = weeks(data["hn"], lambda r: r["title"])
     videos = weeks(data["youtube"], lambda r: r["title"])
-    code = weeks(repos, lambda r: f"{r['name']} {r['description']}")
+    code = weeks(repos, lambda r: f"{r['name']} {r['description']}", repo_matches)
+    scaled = [len(week) * factor for week, factor in zip(code, _repo_scale(repos, as_of))]
     channels = [len({row["channel"] for row in week}) for week in videos]
     engagement = sum(row["points"] + row["comments"] for row in hn[0])
     top_story = max((row["points"] + row["comments"] for row in hn[0]), default=0)
@@ -248,12 +268,16 @@ def _measure(topic: Mapping[str, Any], data: Mapping[str, Any], repos: Iterable[
     }
     speed = {
         "hn": _speed(len(hn[0]), [len(week) for week in hn[1:]]),
-        "github": _speed(len(code[0]), [len(week) for week in code[1:]]),
+        "github": _speed(scaled[0], scaled[1:]),
         "youtube": _speed(channels[0], channels[1:]),
     }
+    this_week = {"hn": len(hn[0]), "github": scaled[0], "youtube": channels[0]}
+    last_week = {"hn": len(hn[1]), "github": scaled[1], "youtube": channels[1]}
     return {
         "backed": backed,
         "speed": speed,
+        # Slower than usual, or under half of last week: last week's news is not hot.
+        "slowing": {s: speed[s] < 1 or this_week[s] < last_week[s] / 2 for s in SOURCES},
         "size": {"hn": engagement, "github": week_stars, "youtube": channels[0]},
         "voices": len(hn[0]) + owners + channels[0],
         "counts": {
@@ -271,12 +295,14 @@ def _measure(topic: Mapping[str, Any], data: Mapping[str, Any], repos: Iterable[
     }
 
 
-def label_for(backed: Mapping[str, bool], speed: Mapping[str, float]) -> str:
+def label_for(backed: Mapping[str, bool], speed: Mapping[str, float], slowing: Mapping[str, bool]) -> str:
     sources = [source for source in SOURCES if backed[source]]
     if not sources:
         return "Too little evidence"
-    if all(speed[source] < 1 for source in sources):
+    if 2 * sum(slowing[source] for source in sources) >= len(sources):
         return "Cooling"
+    if all(speed[source] < RISING for source in sources):
+        return "Steady"
     return "Hot" if len(sources) >= 2 else SOURCE_ONLY_LABEL[sources[0]]
 
 
@@ -309,14 +335,14 @@ def score(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -> dict[
             "id": topic["id"],
             "name": topic["name"],
             "summary": topic.get("summary", ""),
-            "label": label_for(m["backed"], m["speed"]),
+            "label": label_for(m["backed"], m["speed"], m["slowing"]),
             "score": round(100 * sum(WEIGHTS[key] * value for key, value in parts.items())),
             "parts": {key: round(value, 2) for key, value in parts.items()},
             "sources": used,
             "counts": m["counts"],
             "evidence": m["evidence"],
         })
-    order = {"Cooling": 1, "Too little evidence": 2}
+    order = {"Steady": 1, "Cooling": 2, "Too little evidence": 3}
     results.sort(key=lambda r: (order.get(r["label"], 0), -r["score"], r["id"]))
     return {
         "status": "draft: not reviewed, not published",

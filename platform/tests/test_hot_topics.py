@@ -55,6 +55,27 @@ class HotTopicsTest(unittest.TestCase):
         hn += [story(90, "Skydive", "2026-12-20"), story(91, "Skydive", "2026-12-21")]
         self.assertEqual(draft([TOPIC], hn=hn)["topics"][0]["label"], "Cooling")
 
+    def test_last_weeks_launch_is_cooling_even_above_its_average(self):
+        youtube = [video(i, f"C{i}", "Skydive", "2026-12-15") for i in range(11)]
+        youtube += [video(20, "A", "Skydive"), video(21, "B", "Skydive")]
+        self.assertEqual(draft([TOPIC], youtube=youtube)["topics"][0]["label"], "Cooling")
+
+    def test_flat_topic_is_steady(self):
+        days = ("2026-12-20", "2026-12-15", "2026-12-08", "2026-12-01")
+        hn = [story(10 * w + i, "Skydive", day) for w, day in enumerate(days) for i in range(4)]
+        self.assertEqual(draft([TOPIC], hn=hn)["topics"][0]["label"], "Steady")
+
+    def test_repository_counts_are_scaled_for_weeks_full_of_spam(self):
+        repos = [repo(f"a{i}/x") for i in range(10)]
+        repos += [repo(f"b{i}/x", "2026-12-15") for i in range(30)]
+        scale = ht._repo_scale(repos, AS_OF)
+        self.assertEqual([round(value, 2) for value in scale], [1.0, 0.33, 0.0, 0.0])
+
+    def test_repo_match_narrows_repositories_only(self):
+        topic = {**TOPIC, "repoMatch": ["skydive alternative"]}
+        result = draft([topic], hn=[story(1, "Skydive", "2026-12-20", 2000)], github=[repo("a/x")])["topics"][0]
+        self.assertEqual((result["counts"]["hnStories"][0], result["counts"]["newRepos"][0]), (1, 0))
+
     def test_week_stars_are_estimated_only_for_young_repositories(self):
         self.assertEqual(ht._week_stars(repo("a/x", "2026-12-11", stars=1400), AS_OF), 700)
         self.assertEqual(ht._week_stars(repo("a/x", "2026-12-22", stars=300), AS_OF), 300)
