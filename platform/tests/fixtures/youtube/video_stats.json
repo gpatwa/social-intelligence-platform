@@ -1,0 +1,13 @@
+{
+  "kind": "youtube#batchGetStatsResponse",
+  "items": [
+    {
+      "id": "video-001",
+      "statistics": {
+        "viewCount": "12500",
+        "likeCount": "840",
+        "commentCount": "42"
+      }
+    }
+  ]
+}

@@ -20,7 +20,7 @@ future workspace with approved outbound API access.
 ```text
 control_source_registry + control_collection_rules
     -> search.list for keyword or channel discovery
-    -> videos.list for metadata and engagement statistics
+    -> videos:batchGetStats for view, like, and comment counts
     -> optional commentThreads.list
     -> optional comments.list for complete reply pages
     -> source-shaped immutable event envelopes
@@ -39,14 +39,13 @@ control_source_registry + control_collection_rules
 - Authentication, malformed requests, disabled APIs, and exhausted provider
   quotas fail without retry loops.
 - Videos with comments disabled remain valid video-only results.
-- If `videos.list` reports `quotaExceeded`, videos are still emitted from search
-  metadata with zero engagement. Run metrics report
-  `stats_enrichment_failures` and `videos_missing_stats` so this degradation is
-  visible rather than silent.
-- `language` comes from the video's declared `defaultLanguage` or
-  `defaultAudioLanguage` (fetched in the same 1-unit `videos.list` call). When
-  neither is declared it is `und`; `relevanceLanguage` only biases search
-  ranking and is not used as a label.
+- If `videos:batchGetStats` reports `quotaExceeded`, videos are still emitted
+  from search metadata with zero engagement. Run metrics report
+  `stats_enrichment_failures` and `videos_missing_stats`, and the run log keeps
+  Google's message, so this degradation is visible rather than silent.
+- `language` is `und` for videos. `videos:batchGetStats` does not return the
+  creator-declared language, and `relevanceLanguage` only biases search ranking,
+  so it is not used as a label.
 
 ## Quota controls
 
@@ -55,6 +54,11 @@ the general API bucket. It reserves capacity below the configured provider
 limits and accounts for every HTTP attempt, including retries. Quota
 reservations are persisted without advancing collection cursors so a failed
 job cannot forget calls it already made.
+
+Video statistics use Google's separate Video Batch Get Stats allowance (10,000
+calls a day, 50 videos per call) rather than the general "Queries per day"
+quota. The connector counts these calls in its general ledger, which has the
+same daily limit. Comments and replies still need the general quota.
 
 The job defaults to:
 

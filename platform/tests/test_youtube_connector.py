@@ -30,7 +30,7 @@ class FixtureTransport:
         self.calls = []
         self.responses = {
             "search": fixture("search.json"),
-            "videos": fixture("videos.json"),
+            "videos:batchGetStats": fixture("video_stats.json"),
             "commentThreads": fixture("comment_threads.json"),
             "comments": fixture("comments.json"),
         }
@@ -88,13 +88,12 @@ class YouTubeConnectorTests(unittest.TestCase):
         self.assertEqual(batch.checkpoint.quota["search_calls"], 1)
         self.assertEqual(batch.checkpoint.quota["core_units"], 3)
         search_call = next(call for call in transport.calls if call[0] == "search")
-        video_call = next(call for call in transport.calls if call[0] == "videos")
+        video_call = next(call for call in transport.calls if call[0] == "videos:batchGetStats")
         self.assertIn("snippet", search_call[1]["fields"])
-        self.assertEqual(video_call[1]["part"], "snippet,statistics")
-        self.assertEqual(
-            video_call[1]["fields"],
-            "items(id,snippet(defaultLanguage,defaultAudioLanguage),statistics)",
-        )
+        self.assertEqual(video_call[1]["part"], "statistics")
+        self.assertEqual(video_call[1]["id"], "video-001")
+        self.assertEqual(video_call[1]["fields"], "items(id,statistics)")
+        self.assertNotIn("videos", {call[0] for call in transport.calls})
 
     def test_duplicate_video_across_rules_emits_one_logical_event(self):
         transport = FixtureTransport()
@@ -134,18 +133,25 @@ class YouTubeConnectorTests(unittest.TestCase):
         transport = FixtureTransport()
 
         def stats_quota_exhausted(resource, params):
-            if resource == "videos":
-                raise YouTubeApiError(403, "quotaExceeded", "quota unavailable")
+            if resource == "videos:batchGetStats":
+                raise YouTubeApiError(
+                    403, "quotaExceeded", "limit 'Queries per day' for project_number:123456789012"
+                )
             return transport(resource, params)
 
-        batch = self.connector(
-            stats_quota_exhausted,
-            collect_comments=False,
-            collect_replies=False,
-        ).collect(
-            [CollectionRule("brand-acme", "keyword", "Acme")],
-            ConnectorCheckpoint.empty(NOW),
-        )
+        with self.assertLogs(
+            "social_intelligence.connectors.youtube", level="WARNING"
+        ) as logs:
+            batch = self.connector(
+                stats_quota_exhausted,
+                collect_comments=False,
+                collect_replies=False,
+            ).collect(
+                [CollectionRule("brand-acme", "keyword", "Acme")],
+                ConnectorCheckpoint.empty(NOW),
+            )
+        self.assertIn("Queries per day", logs.output[0])
+        self.assertNotIn("123456789012", logs.output[0])
 
         self.assertEqual([event.source_object_id for event in batch.events], ["video-001"])
         self.assertEqual(batch.events[0].payload["views"], 0)
@@ -154,28 +160,33 @@ class YouTubeConnectorTests(unittest.TestCase):
         self.assertEqual(batch.events[0].payload["language"], "und")
         self.assertEqual(batch.checkpoint.quota["core_units"], 1)
 
-    def test_language_comes_from_video_details_not_configuration(self):
-        transport = FixtureTransport()
-
-        def portuguese_video(resource, params):
-            response = transport(resource, params)
-            if resource == "videos":
-                item = dict(response["items"][0])
-                item["snippet"] = {"defaultAudioLanguage": "pt-BR"}
-                return {"items": [item]}
-            return response
-
+    def test_language_is_undetermined_and_never_taken_from_configuration(self):
         batch = self.connector(
-            portuguese_video, collect_comments=False, collect_replies=False
+            FixtureTransport(),
+            collect_comments=False,
+            collect_replies=False,
+            relevance_language="en",
         ).collect(
             [CollectionRule("brand-acme", "keyword", "Acme")],
             ConnectorCheckpoint.empty(NOW),
         )
         payload = batch.events[0].payload
-        self.assertEqual(payload["language"], "pt-BR")
+        self.assertEqual(payload["language"], "und")
         self.assertEqual(payload["source_title"], "Testing the #GlowUpChallenge")
         self.assertEqual(payload["views"], 12500)
         self.assertEqual(batch.statistics["videos_missing_stats"], 0)
+
+    def test_videos_omitted_from_the_stats_response_are_counted_as_missing(self):
+        transport = FixtureTransport()
+        transport.responses["videos:batchGetStats"] = {"items": []}
+        batch = self.connector(
+            transport, collect_comments=False, collect_replies=False
+        ).collect(
+            [CollectionRule("brand-acme", "keyword", "Acme")],
+            ConnectorCheckpoint.empty(NOW),
+        )
+        self.assertEqual(batch.statistics["stats_enrichment_failures"], 0)
+        self.assertEqual(batch.statistics["videos_missing_stats"], 1)
 
     def test_transient_search_failure_retries_and_consumes_each_attempt(self):
         transport = FixtureTransport()
