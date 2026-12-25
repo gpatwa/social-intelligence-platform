@@ -9,7 +9,7 @@ hot. This draft starts from open sources and names topics afterwards.
 |---|---|---|
 | Hacker News | Stories with 20 or more points | None |
 | GitHub | The 300 most-starred new repositories of each week, 100 stars or more | None |
-| YouTube | Uploads over three minutes from the 14 channels in `config/hot_topics/channels.json` | None |
+| YouTube | Uploads of four minutes or more from the 14 channels in `config/hot_topics/channels.json` | None |
 
 X is left out: YouTube gives the same creators for free.
 
@@ -41,8 +41,8 @@ are a starting guess.
   need saved daily counts, so they are not scored yet.
 - Repositories with 150 or more stars and no forks, or spam wording, are dropped.
   Doubtful ones are counted for review and do not affect a score.
-- YouTube's paid-placement flag is recorded but does not exclude a video: it marks
-  a sponsor segment, not a sponsored topic.
+- No view counts or paid-placement flags: YouTube refuses this project's detail lookups with
+  `quotaExceeded`. A run uses about 28 of the 100 daily search calls.
 
 ## Publishing rule
 
