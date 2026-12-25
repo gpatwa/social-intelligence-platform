@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import date, datetime, timedelta, timezone
+import html
 import json
 import math
 import os
@@ -30,7 +31,6 @@ WEEKS = 4
 HN_MIN_POINTS = 20
 REPO_MIN_STARS = 100
 REPO_PAGES = 3  # GitHub search returns at most 100 per page; top 300 repositories a week
-SHORT_SECONDS = 180  # YouTube Shorts run up to three minutes
 YOUNG_REPO_DAYS = 14
 
 # A source backs a topic only at or above these levels.
@@ -57,7 +57,7 @@ class _HttpFailure(HotTopicsError):
 
 
 class _NoQuota:
-    """The run uses well under 100 of YouTube's 10,000 daily units."""
+    """A manual run makes about 28 search calls; YouTube enforces the real limit."""
 
     def consume(self, bucket: str, units: int, endpoint: str) -> None:
         return None
@@ -133,53 +133,43 @@ def collect_github(as_of: date, token: str = "", get: Callable[..., Any] = _get_
     return sorted(rows.values(), key=lambda r: r["name"])
 
 
-def _seconds(duration: str) -> int:
-    match = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", duration or "")
-    if not match:
-        return 0
-    days, hours, minutes, seconds = (int(value or 0) for value in match.groups())
-    return days * 86400 + hours * 3600 + minutes * 60 + seconds
-
-
 def collect_youtube(as_of: date, channels: Sequence[Mapping[str, str]], client: Any) -> list[dict[str, Any]]:
-    """Long-form uploads. Uses the uploads playlist, which costs 1 unit, not search (100)."""
-    oldest = (as_of - timedelta(days=WEEKS * 7)).isoformat()
-    names = {channel["id"]: channel["name"] for channel in channels}
-    found: dict[str, str] = {}
-    for channel_id in names:
-        params = {"part": "contentDetails", "playlistId": "UU" + channel_id[2:], "maxResults": "50"}
-        for _ in range(4):
-            page = client.list("playlistItems", params, bucket="core")
-            details = [item["contentDetails"] for item in page.get("items", [])]
-            for detail in details:
-                if detail.get("videoPublishedAt", "")[:10] >= oldest:
-                    found[detail["videoId"]] = channel_id
-            token = page.get("nextPageToken")
-            if not token or not details or details[-1].get("videoPublishedAt", "")[:10] < oldest:
-                break
-            params = {**params, "pageToken": token}
-    rows = []
-    ids = sorted(found)
-    for start in range(0, len(ids), 50):
-        batch = client.list(
-            "videos",
-            {"part": "snippet,contentDetails,statistics,paidProductPlacementDetails",
-             "id": ",".join(ids[start:start + 50])},
-            bucket="core",
-        )
-        for item in batch.get("items", []):
-            if _seconds(item["contentDetails"].get("duration", "")) <= SHORT_SECONDS:
-                continue
-            rows.append({
-                "id": item["id"],
-                "channel": names[found[item["id"]]],
-                "title": item["snippet"]["title"],
-                "date": item["snippet"]["publishedAt"][:10],
-                "views": int(item.get("statistics", {}).get("viewCount") or 0),
-                "paidPlacement": bool(item.get("paidProductPlacementDetails", {}).get("hasPaidProductPlacement")),
-                "url": f"https://www.youtube.com/watch?v={item['id']}",
-            })
-    return sorted(rows, key=lambda r: r["id"])
+    """Uploads of four minutes or more, from the search quota (100 calls a day).
+
+    ``playlistItems`` and ``videos`` would add view counts, but this project's
+    quota for them is refused with ``quotaExceeded`` on every run, so search is
+    used alone. ``medium`` is 4 to 20 minutes and ``long`` is over 20, which
+    leaves out Shorts. Costs two calls per channel, more only past 50 uploads.
+    """
+    rows = {}
+    for channel in channels:
+        for length in ("medium", "long"):
+            params = {
+                "part": "snippet",
+                "type": "video",
+                "order": "date",
+                "maxResults": "50",
+                "channelId": channel["id"],
+                "videoDuration": length,
+                "publishedAfter": f"{as_of - timedelta(days=WEEKS * 7)}T00:00:00Z",
+                "publishedBefore": f"{as_of}T00:00:00Z",
+                "fields": "nextPageToken,items(id/videoId,snippet(title,publishedAt))",
+            }
+            for _ in range(2):
+                page = client.list("search", params, bucket="search")
+                for item in page.get("items", []):
+                    video_id = item["id"]["videoId"]
+                    rows[video_id] = {
+                        "id": video_id,
+                        "channel": channel["name"],
+                        "title": html.unescape(item["snippet"]["title"]),
+                        "date": item["snippet"]["publishedAt"][:10],
+                        "url": f"https://www.youtube.com/watch?v={video_id}",
+                    }
+                if not page.get("nextPageToken"):
+                    break
+                params = {**params, "pageToken": page["nextPageToken"]}
+    return sorted(rows.values(), key=lambda r: r["id"])
 
 
 # --- spam --------------------------------------------------------------------
@@ -276,7 +266,7 @@ def _measure(topic: Mapping[str, Any], data: Mapping[str, Any], repos: Iterable[
         "evidence": {
             "hn": sorted(hn[0], key=lambda r: -(r["points"] + r["comments"]))[:4],
             "github": sorted(young, key=lambda r: -r["stars"])[:4],
-            "youtube": sorted(videos[0], key=lambda r: -r["views"])[:5],
+            "youtube": sorted(videos[0], key=lambda r: (r["date"], r["id"]), reverse=True)[:5],
         },
     }
 

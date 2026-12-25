@@ -17,7 +17,7 @@ def repo(name, day="2026-12-18", stars=1400, forks=100, description="skydive clo
 
 
 def video(i, channel, title, day="2026-12-20"):
-    return {"id": str(i), "channel": channel, "title": title, "date": day, "views": 10, "paidPlacement": False, "url": "v"}
+    return {"id": str(i), "channel": channel, "title": title, "date": day, "url": "v"}
 
 
 def draft(topics, hn=(), github=(), youtube=()):
@@ -77,26 +77,24 @@ class HotTopicsTest(unittest.TestCase):
         with self.assertRaises(ht.HotTopicsError):
             draft([TOPIC, TOPIC])
 
-    def test_youtube_uses_uploads_and_skips_shorts(self):
+    def test_youtube_uses_only_the_search_quota_and_leaves_out_shorts(self):
         calls = []
 
         class Client:
             def list(self, resource, params, *, bucket):
-                calls.append((resource, params))
-                if resource == "playlistItems":
-                    return {"items": [
-                        {"contentDetails": {"videoId": v, "videoPublishedAt": d}}
-                        for v, d in (("long", "2026-12-20T00:00:00Z"), ("short", "2026-12-20T00:00:00Z"),
-                                     ("old", "2026-10-01T00:00:00Z"))]}
-                return {"items": [
-                    {"id": v, "contentDetails": {"duration": length},
-                     "snippet": {"title": v, "publishedAt": "2026-12-20T00:00:00Z"}}
-                    for v, length in (("long", "PT1H2M"), ("short", "PT59S"))]}
+                calls.append((resource, bucket, params))
+                if params["videoDuration"] == "long":
+                    return {"items": []}
+                item = {"id": {"videoId": "v" + params.get("pageToken", "1")},
+                        "snippet": {"title": "Q&amp;A", "publishedAt": "2026-12-20T00:00:00Z"}}
+                return {"items": [item], **({} if "pageToken" in params else {"nextPageToken": "2"})}
 
         rows = ht.collect_youtube(AS_OF, [{"id": "UCabc", "name": "A"}], Client())
-        self.assertEqual([row["id"] for row in rows], ["long"])
-        self.assertEqual(calls[0][1]["playlistId"], "UUabc")
-        self.assertEqual(calls[1][1]["id"], "long,short")
+        self.assertEqual([(row["id"], row["title"]) for row in rows], [("v1", "Q&A"), ("v2", "Q&A")])
+        self.assertEqual({(resource, bucket) for resource, bucket, _ in calls}, {("search", "search")})
+        self.assertEqual([p["videoDuration"] for _, _, p in calls], ["medium", "medium", "long"])
+        self.assertEqual(calls[0][2]["publishedAfter"], "2026-11-27T00:00:00Z")
+        self.assertEqual(calls[0][2]["publishedBefore"], "2026-12-25T00:00:00Z")
 
     def test_hn_and_github_requests(self):
         urls = []
