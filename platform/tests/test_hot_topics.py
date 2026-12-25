@@ -1,0 +1,121 @@
+from datetime import date
+import json
+from pathlib import Path
+import unittest
+
+from social_intelligence import hot_topics as ht
+
+AS_OF = date(2026, 12, 25)
+
+
+def story(i, title, day, points=200, comments=100):
+    return {"id": str(i), "title": title, "date": day, "points": points, "comments": comments, "url": f"u{i}"}
+
+
+def repo(name, day="2026-12-18", stars=1400, forks=100, description="skydive clone"):
+    return {"name": name, "description": description, "date": day, "stars": stars, "forks": forks, "url": name}
+
+
+def video(i, channel, title, day="2026-12-20"):
+    return {"id": str(i), "channel": channel, "title": title, "date": day, "views": 10, "paidPlacement": False, "url": "v"}
+
+
+def draft(topics, hn=(), github=(), youtube=()):
+    data = {"asOf": AS_OF.isoformat(), "hn": list(hn), "github": list(github), "youtube": list(youtube)}
+    return ht.score(data, topics)
+
+
+TOPIC = {"id": "sky", "name": "Skydive", "match": ["skydive"]}
+
+
+class HotTopicsTest(unittest.TestCase):
+    def test_week_boundaries(self):
+        self.assertIsNone(ht._week_index(AS_OF, AS_OF))
+        self.assertEqual(ht._week_index(date(2026, 12, 24), AS_OF), 0)
+        self.assertEqual(ht._week_index(date(2026, 12, 18), AS_OF), 0)
+        self.assertEqual(ht._week_index(date(2026, 12, 17), AS_OF), 1)
+        self.assertEqual(ht._week_index(date(2026, 11, 27), AS_OF), 3)
+        self.assertIsNone(ht._week_index(date(2026, 11, 26), AS_OF))
+
+    def test_hot_needs_two_sources(self):
+        github = [repo("a/x"), repo("b/x")]
+        only = draft([TOPIC], github=github)["topics"][0]
+        self.assertEqual(only["label"], "Rising on GitHub")
+        both = draft([TOPIC], github=github, youtube=[video(1, "A", "Skydive"), video(2, "B", "skydive!")])
+        self.assertEqual(both["topics"][0]["label"], "Hot")
+        self.assertGreater(both["topics"][0]["score"], only["score"])
+
+    def test_one_channel_gets_one_vote(self):
+        result = draft([TOPIC], youtube=[video(i, "A", "Skydive") for i in range(9)])["topics"][0]
+        self.assertEqual(result["counts"]["channels"][0], 1)
+        self.assertEqual(result["label"], "Too little evidence")
+
+    def test_cooling_when_every_source_slows(self):
+        hn = [story(i, "Skydive", "2026-12-15") for i in range(12)]
+        hn += [story(90, "Skydive", "2026-12-20"), story(91, "Skydive", "2026-12-21")]
+        self.assertEqual(draft([TOPIC], hn=hn)["topics"][0]["label"], "Cooling")
+
+    def test_week_stars_are_estimated_only_for_young_repositories(self):
+        self.assertEqual(ht._week_stars(repo("a/x", "2026-12-11", stars=1400), AS_OF), 700)
+        self.assertEqual(ht._week_stars(repo("a/x", "2026-12-22", stars=300), AS_OF), 300)
+        self.assertEqual(ht._week_stars(repo("a/x", "2026-12-01", stars=9999), AS_OF), 0)
+
+    def test_spam_is_dropped_and_doubtful_repositories_are_reviewed(self):
+        self.assertEqual(ht.repo_quality(repo("a/x", stars=231, forks=0), {}), "drop")
+        self.assertEqual(ht.repo_quality(repo("a/x", description="Uncensored AI"), {}), "drop")
+        self.assertEqual(ht.repo_quality(repo("a/x", stars=2000, forks=5), {}), "review")
+        self.assertEqual(ht.repo_quality(repo("a/x"), {"a": 4}), "review")
+        self.assertEqual(ht.repo_quality(repo("a/x"), {"a": 1}), "ok")
+        result = draft([TOPIC], github=[repo("a/x", stars=9000, forks=0), repo("b/x", stars=9000, forks=0)])
+        self.assertEqual(result["topics"][0]["counts"]["newRepos"][0], 0)
+        self.assertEqual(result["collected"]["githubDropped"], 2)
+
+    def test_exclude_pattern_and_duplicate_ids(self):
+        topic = {**TOPIC, "exclude": ["parachute"]}
+        hn = [story(1, "Skydive parachute recall", "2026-12-20", 2000)]
+        self.assertEqual(draft([topic], hn=hn)["topics"][0]["counts"]["hnStories"][0], 0)
+        with self.assertRaises(ht.HotTopicsError):
+            draft([TOPIC, TOPIC])
+
+    def test_youtube_uses_uploads_and_skips_shorts(self):
+        calls = []
+
+        class Client:
+            def list(self, resource, params, *, bucket):
+                calls.append((resource, params))
+                if resource == "playlistItems":
+                    return {"items": [
+                        {"contentDetails": {"videoId": v, "videoPublishedAt": d}}
+                        for v, d in (("long", "2026-12-20T00:00:00Z"), ("short", "2026-12-20T00:00:00Z"),
+                                     ("old", "2026-10-01T00:00:00Z"))]}
+                return {"items": [
+                    {"id": v, "contentDetails": {"duration": length},
+                     "snippet": {"title": v, "publishedAt": "2026-12-20T00:00:00Z"}}
+                    for v, length in (("long", "PT1H2M"), ("short", "PT59S"))]}
+
+        rows = ht.collect_youtube(AS_OF, [{"id": "UCabc", "name": "A"}], Client())
+        self.assertEqual([row["id"] for row in rows], ["long"])
+        self.assertEqual(calls[0][1]["playlistId"], "UUabc")
+        self.assertEqual(calls[1][1]["id"], "long,short")
+
+    def test_hn_and_github_requests(self):
+        urls = []
+
+        def get(url, headers=None):
+            urls.append(url)
+            return {"hits": [], "items": []}
+
+        self.assertEqual(ht.collect_hn(AS_OF, get), [])
+        self.assertEqual(ht.collect_github(AS_OF, "", get), [])
+        self.assertEqual(len(urls), 28 + 4)
+        self.assertIn("2026-12-18..2026-12-24", urls[28])
+
+    def test_channel_file(self):
+        path = Path(__file__).parents[1] / "config" / "hot_topics" / "channels.json"
+        channels = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(len({c["id"] for c in channels}), 14)
+        self.assertTrue(all(c["id"].startswith("UC") and len(c["id"]) == 24 for c in channels))
+
+
+if __name__ == "__main__":
+    unittest.main()

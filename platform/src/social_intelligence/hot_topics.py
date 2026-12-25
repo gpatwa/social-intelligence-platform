@@ -1,0 +1,400 @@
+"""Weekly hot-topic draft from Hacker News, new GitHub repositories and AI creators.
+
+Two steps, so every count can be reproduced from a saved file:
+
+``collect``  reads four weeks of public items with no topic keywords and writes JSON.
+``score``    matches those items to a reviewed topics file, scores and labels them.
+
+A person or a model may propose the topics file (a name plus match patterns). It
+never supplies counts or scores. Nothing here publishes to the site.
+"""
+
+from __future__ import annotations
+
+import argparse
+from datetime import date, datetime, timedelta, timezone
+import json
+import math
+import os
+import re
+import sys
+from typing import Any, Callable, Iterable, Mapping, Sequence
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlencode
+from urllib.request import Request, urlopen
+
+from .connectors.retry import RetryPolicy
+from .connectors.youtube import YouTubeApiClient
+
+WEEKS = 4
+HN_MIN_POINTS = 20
+REPO_MIN_STARS = 100
+REPO_PAGES = 3  # GitHub search returns at most 100 per page; top 300 repositories a week
+SHORT_SECONDS = 180  # YouTube Shorts run up to three minutes
+YOUNG_REPO_DAYS = 14
+
+# A source backs a topic only at or above these levels.
+HN_MIN_STORIES, HN_MIN_ENGAGEMENT, HN_SINGLE_STORY = 2, 300, 1000
+REPO_MIN_OWNERS, REPO_MIN_WEEK_STARS = 2, 1000
+CHANNEL_MIN = 2
+WEIGHTS = {"speed": 0.4, "size": 0.3, "spread": 0.3}
+
+SPAM_TEXT = re.compile(
+    r"adapted from a trending|uncensored|nsfw|18\+|girlfriend|jailbreak|\bcracked?\b|破甲|破限", re.I
+)
+SOURCES = ("hn", "github", "youtube")
+SOURCE_ONLY_LABEL = {"hn": "Debated on HN", "github": "Rising on GitHub", "youtube": "Creators are discussing"}
+
+
+class HotTopicsError(RuntimeError):
+    """A failure whose message never holds a token or key."""
+
+
+class _HttpFailure(HotTopicsError):
+    def __init__(self, status: int | None, message: str) -> None:
+        super().__init__(message)
+        self.retryable = status is None or status in (403, 429) or status >= 500
+
+
+class _NoQuota:
+    """The run uses well under 100 of YouTube's 10,000 daily units."""
+
+    def consume(self, bucket: str, units: int, endpoint: str) -> None:
+        return None
+
+
+def _get_json(url: str, headers: Mapping[str, str] | None = None) -> Any:
+    host = url.split("/")[2]
+
+    def operation() -> Any:
+        request = Request(url, headers={"User-Agent": "social-intelligence-collector", **(headers or {})})
+        try:
+            with urlopen(request, timeout=30) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except HTTPError as error:
+            raise _HttpFailure(error.code, f"{host} returned {error.code}") from None
+        except (URLError, TimeoutError) as error:
+            raise _HttpFailure(None, f"{host} unreachable: {getattr(error, 'reason', error)}") from None
+
+    # GitHub search allows 30 requests a minute, so back off far enough to outlast it.
+    policy = RetryPolicy(max_attempts=5, base_delay_seconds=4, max_delay_seconds=40)
+    return policy.run(operation, lambda error: getattr(error, "retryable", False))
+
+
+def _week_index(day: date, as_of: date) -> int | None:
+    """0 is the seven days ending the day before ``as_of``; 1 to 3 are earlier weeks."""
+    age = (as_of - day).days
+    return (age - 1) // 7 if 1 <= age <= WEEKS * 7 else None
+
+
+# --- collect -----------------------------------------------------------------
+
+
+def collect_hn(as_of: date, get: Callable[..., Any] = _get_json) -> list[dict[str, Any]]:
+    rows = {}
+    for back in range(1, WEEKS * 7 + 1):
+        start = int(datetime.combine(as_of - timedelta(days=back), datetime.min.time(), timezone.utc).timestamp())
+        filters = f"created_at_i>={start},created_at_i<{start + 86400},points>={HN_MIN_POINTS}"
+        query = urlencode({"tags": "story", "hitsPerPage": 1000, "numericFilters": filters})
+        for hit in get(f"https://hn.algolia.com/api/v1/search_by_date?{query}")["hits"]:
+            rows[hit["objectID"]] = {
+                "id": hit["objectID"],
+                "title": hit.get("title") or "",
+                "date": hit["created_at"][:10],
+                "points": int(hit.get("points") or 0),
+                "comments": int(hit.get("num_comments") or 0),
+                "url": f"https://news.ycombinator.com/item?id={hit['objectID']}",
+            }
+    return sorted(rows.values(), key=lambda r: r["id"])
+
+
+def collect_github(as_of: date, token: str = "", get: Callable[..., Any] = _get_json) -> list[dict[str, Any]]:
+    headers = {"Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    rows = {}
+    for week in range(WEEKS):
+        end = as_of - timedelta(days=week * 7 + 1)
+        query = quote(f"created:{end - timedelta(days=6)}..{end} stars:>={REPO_MIN_STARS}")
+        for page in range(1, REPO_PAGES + 1):
+            url = f"https://api.github.com/search/repositories?q={query}&sort=stars&per_page=100&page={page}"
+            items = get(url, headers)["items"]
+            for repo in items:
+                rows[repo["full_name"]] = {
+                    "name": repo["full_name"],
+                    "description": repo.get("description") or "",
+                    "date": repo["created_at"][:10],
+                    "stars": int(repo.get("stargazers_count") or 0),
+                    "forks": int(repo.get("forks_count") or 0),
+                    "url": repo["html_url"],
+                }
+            if len(items) < 100:
+                break
+    return sorted(rows.values(), key=lambda r: r["name"])
+
+
+def _seconds(duration: str) -> int:
+    match = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", duration or "")
+    if not match:
+        return 0
+    days, hours, minutes, seconds = (int(value or 0) for value in match.groups())
+    return days * 86400 + hours * 3600 + minutes * 60 + seconds
+
+
+def collect_youtube(as_of: date, channels: Sequence[Mapping[str, str]], client: Any) -> list[dict[str, Any]]:
+    """Long-form uploads. Uses the uploads playlist, which costs 1 unit, not search (100)."""
+    oldest = (as_of - timedelta(days=WEEKS * 7)).isoformat()
+    names = {channel["id"]: channel["name"] for channel in channels}
+    found: dict[str, str] = {}
+    for channel_id in names:
+        params = {"part": "contentDetails", "playlistId": "UU" + channel_id[2:], "maxResults": "50"}
+        for _ in range(4):
+            page = client.list("playlistItems", params, bucket="core")
+            details = [item["contentDetails"] for item in page.get("items", [])]
+            for detail in details:
+                if detail.get("videoPublishedAt", "")[:10] >= oldest:
+                    found[detail["videoId"]] = channel_id
+            token = page.get("nextPageToken")
+            if not token or not details or details[-1].get("videoPublishedAt", "")[:10] < oldest:
+                break
+            params = {**params, "pageToken": token}
+    rows = []
+    ids = sorted(found)
+    for start in range(0, len(ids), 50):
+        batch = client.list(
+            "videos",
+            {"part": "snippet,contentDetails,statistics,paidProductPlacementDetails",
+             "id": ",".join(ids[start:start + 50])},
+            bucket="core",
+        )
+        for item in batch.get("items", []):
+            if _seconds(item["contentDetails"].get("duration", "")) <= SHORT_SECONDS:
+                continue
+            rows.append({
+                "id": item["id"],
+                "channel": names[found[item["id"]]],
+                "title": item["snippet"]["title"],
+                "date": item["snippet"]["publishedAt"][:10],
+                "views": int(item.get("statistics", {}).get("viewCount") or 0),
+                "paidPlacement": bool(item.get("paidProductPlacementDetails", {}).get("hasPaidProductPlacement")),
+                "url": f"https://www.youtube.com/watch?v={item['id']}",
+            })
+    return sorted(rows, key=lambda r: r["id"])
+
+
+# --- spam --------------------------------------------------------------------
+
+
+def repo_quality(repo: Mapping[str, Any], owner_counts: Mapping[str, int]) -> str:
+    """``drop``, ``review`` or ``ok``. Reviewed repositories are listed, not counted."""
+    stars, forks = repo["stars"], repo["forks"]
+    if SPAM_TEXT.search(f"{repo['name']} {repo['description']}") or (stars >= 150 and forks == 0):
+        return "drop"
+    if stars >= 300 and forks / stars < 0.005 or forks > stars * 0.8:
+        return "review"
+    if owner_counts.get(repo["name"].split("/")[0], 0) >= 4:
+        return "review"
+    return "ok"
+
+
+# --- score -------------------------------------------------------------------
+
+
+def _week_stars(repo: Mapping[str, Any], as_of: date) -> float:
+    """Estimated stars gained in the last seven days by a repository under 15 days old.
+
+    Assumes an even rate since creation. An older repository needs saved daily
+    star counts, which do not exist yet, so it scores 0 and never a guess.
+    """
+    age = (as_of - date.fromisoformat(repo["date"])).days
+    if not 1 <= age <= YOUNG_REPO_DAYS:
+        return 0.0
+    return repo["stars"] * min(7, age) / age
+
+
+def _speed(current: float, earlier: Sequence[float]) -> float:
+    """This week against the average of the earlier weeks: 1.0 is steady."""
+    return (current + 1) / (sum(earlier) / len(earlier) + 1)
+
+
+def _percentiles(values: Mapping[str, float]) -> dict[str, float]:
+    ordered = sorted(value for value in values.values() if value > 0)
+    return {
+        key: (sum(other <= value for other in ordered) / len(ordered) if value > 0 else 0.0)
+        for key, value in values.items()
+    }
+
+
+def _matcher(topic: Mapping[str, Any]) -> Callable[[str], bool]:
+    include = [re.compile(pattern, re.I) for pattern in topic["match"]]
+    exclude = [re.compile(pattern, re.I) for pattern in topic.get("exclude", [])]
+    return lambda text: any(p.search(text) for p in include) and not any(p.search(text) for p in exclude)
+
+
+def _measure(topic: Mapping[str, Any], data: Mapping[str, Any], repos: Iterable[Mapping[str, Any]], as_of: date):
+    matches = _matcher(topic)
+
+    def weeks(rows: Iterable[Mapping[str, Any]], text: Callable[[Mapping[str, Any]], str]):
+        out: list[list[Mapping[str, Any]]] = [[] for _ in range(WEEKS)]
+        for row in rows:
+            index = _week_index(date.fromisoformat(row["date"]), as_of)
+            if index is not None and matches(text(row)):
+                out[index].append(row)
+        return out
+
+    hn = weeks(data["hn"], lambda r: r["title"])
+    videos = weeks(data["youtube"], lambda r: r["title"])
+    code = weeks(repos, lambda r: f"{r['name']} {r['description']}")
+    channels = [len({row["channel"] for row in week}) for week in videos]
+    engagement = sum(row["points"] + row["comments"] for row in hn[0])
+    top_story = max((row["points"] + row["comments"] for row in hn[0]), default=0)
+    young = [row for week in code for row in week if _week_stars(row, as_of) > 0]
+    week_stars = sum(_week_stars(row, as_of) for row in young)
+    owners = len({row["name"].split("/")[0] for row in young})
+    backed = {
+        "hn": (len(hn[0]) >= HN_MIN_STORIES and engagement >= HN_MIN_ENGAGEMENT) or top_story >= HN_SINGLE_STORY,
+        "github": owners >= REPO_MIN_OWNERS and week_stars >= REPO_MIN_WEEK_STARS,
+        "youtube": channels[0] >= CHANNEL_MIN,
+    }
+    speed = {
+        "hn": _speed(len(hn[0]), [len(week) for week in hn[1:]]),
+        "github": _speed(len(code[0]), [len(week) for week in code[1:]]),
+        "youtube": _speed(channels[0], channels[1:]),
+    }
+    return {
+        "backed": backed,
+        "speed": speed,
+        "size": {"hn": engagement, "github": week_stars, "youtube": channels[0]},
+        "voices": len(hn[0]) + owners + channels[0],
+        "counts": {
+            "hnStories": [len(week) for week in hn],
+            "hnEngagement": engagement,
+            "newRepos": [len(week) for week in code],
+            "estimatedWeekStars": round(week_stars),
+            "channels": channels,
+        },
+        "evidence": {
+            "hn": sorted(hn[0], key=lambda r: -(r["points"] + r["comments"]))[:4],
+            "github": sorted(young, key=lambda r: -r["stars"])[:4],
+            "youtube": sorted(videos[0], key=lambda r: -r["views"])[:5],
+        },
+    }
+
+
+def label_for(backed: Mapping[str, bool], speed: Mapping[str, float]) -> str:
+    sources = [source for source in SOURCES if backed[source]]
+    if not sources:
+        return "Too little evidence"
+    if all(speed[source] < 1 for source in sources):
+        return "Cooling"
+    return "Hot" if len(sources) >= 2 else SOURCE_ONLY_LABEL[sources[0]]
+
+
+def score(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    ids = [topic["id"] for topic in topics]
+    if len(set(ids)) != len(ids):
+        raise HotTopicsError("topic ids must be unique")
+    as_of = date.fromisoformat(data["asOf"])
+    owners: dict[str, int] = {}
+    for repo in data["github"]:
+        owner = repo["name"].split("/")[0]
+        owners[owner] = owners.get(owner, 0) + 1
+    quality = {repo["name"]: repo_quality(repo, owners) for repo in data["github"]}
+    good = [repo for repo in data["github"] if quality[repo["name"]] == "ok"]
+
+    measured = {topic["id"]: _measure(topic, data, good, as_of) for topic in topics}
+    ranks = {s: _percentiles({key: m["size"][s] for key, m in measured.items()}) for s in SOURCES}
+    results = []
+    for topic in topics:
+        m = measured[topic["id"]]
+        used = [source for source in SOURCES if m["backed"][source]]
+        parts = {"speed": 0.0, "size": 0.0, "spread": 0.0}
+        if used:
+            # Four times the usual weekly level, or more, earns the full speed score.
+            growth = [min(max(math.log2(m["speed"][s]), 0), 2) / 2 for s in used]
+            parts["speed"] = sum(growth) / len(used)
+            parts["size"] = sum(ranks[s][topic["id"]] for s in used) / len(used)
+            parts["spread"] = 0.5 * len(used) / len(SOURCES) + 0.5 * min(1.0, m["voices"] / 20)
+        results.append({
+            "id": topic["id"],
+            "name": topic["name"],
+            "summary": topic.get("summary", ""),
+            "label": label_for(m["backed"], m["speed"]),
+            "score": round(100 * sum(WEIGHTS[key] * value for key, value in parts.items())),
+            "parts": {key: round(value, 2) for key, value in parts.items()},
+            "sources": used,
+            "counts": m["counts"],
+            "evidence": m["evidence"],
+        })
+    order = {"Cooling": 1, "Too little evidence": 2}
+    results.sort(key=lambda r: (order.get(r["label"], 0), -r["score"], r["id"]))
+    return {
+        "status": "draft: not reviewed, not published",
+        "asOf": data["asOf"],
+        "weekStart": (as_of - timedelta(days=7)).isoformat(),
+        "weekEnd": (as_of - timedelta(days=1)).isoformat(),
+        "collected": {
+            "hn": len(data["hn"]),
+            "youtube": len(data["youtube"]),
+            "github": len(data["github"]),
+            "githubDropped": sum(value == "drop" for value in quality.values()),
+            "githubReview": sum(value == "review" for value in quality.values()),
+        },
+        "topics": results,
+    }
+
+
+# --- command line ------------------------------------------------------------
+
+
+def _load(path: str) -> Any:
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def _write(path: str, value: Any) -> None:
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(value, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Build an unpublished weekly hot-topic draft")
+    commands = parser.add_subparsers(dest="command", required=True)
+    collect = commands.add_parser("collect")
+    collect.add_argument("--channels", required=True)
+    collect.add_argument("--as-of", help="YYYY-MM-DD; the week ends the day before (default: today, UTC)")
+    collect.add_argument("--out", required=True)
+    rank = commands.add_parser("score")
+    rank.add_argument("--data", required=True)
+    rank.add_argument("--topics", required=True)
+    rank.add_argument("--out", required=True)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "score":
+            _write(args.out, score(_load(args.data), _load(args.topics)))
+            return 0
+        as_of = date.fromisoformat(args.as_of) if args.as_of else datetime.now(timezone.utc).date()
+        key = os.environ.get("YOUTUBE_API_KEY", "")
+        if not key.strip():
+            raise HotTopicsError("YOUTUBE_API_KEY must be set")
+        client = YouTubeApiClient(api_key=key, quota=_NoQuota(), retry_policy=RetryPolicy())
+        data = {
+            "asOf": as_of.isoformat(),
+            "youtube": collect_youtube(as_of, _load(args.channels), client),
+            "hn": collect_hn(as_of),
+            "github": collect_github(as_of, os.environ.get("GITHUB_TOKEN", "")),
+        }
+        empty = [source for source in SOURCES if not data[source]]
+        if empty:
+            raise HotTopicsError(f"no items from: {', '.join(empty)}")
+        _write(args.out, data)
+        print(json.dumps({"asOf": data["asOf"], **{source: len(data[source]) for source in SOURCES}}))
+        return 0
+    except (RuntimeError, OSError, ValueError, KeyError) as error:
+        print(f"hot topics failed: {type(error).__name__}: {error}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
