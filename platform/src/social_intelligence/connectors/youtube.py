@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import json
+import logging
 import re
 from typing import Any, Callable, Mapping, Sequence
 from urllib.error import HTTPError, URLError
@@ -26,7 +27,11 @@ from social_intelligence.connectors.retry import RetryPolicy
 from social_intelligence.contracts import SocialEventEnvelope
 
 
+LOGGER = logging.getLogger(__name__)
 YOUTUBE_API_ROOT = "https://www.googleapis.com/youtube/v3"
+# Custom method with its own daily allowance, separate from the general
+# "Queries per day" quota that videos.list draws on.
+VIDEO_STATS_RESOURCE = "videos:batchGetStats"
 HASHTAG_PATTERN = re.compile(r"(?<!\w)#([\w-]+)", re.UNICODE)
 RETRYABLE_REASONS = frozenset(
     {"backendError", "internalError", "rateLimitExceeded", "userRateLimitExceeded"}
@@ -114,7 +119,7 @@ class YouTubeApiClient:
         bucket: str,
         units: int = 1,
     ) -> Mapping[str, Any]:
-        endpoint = f"{resource}.list"
+        endpoint = resource if ":" in resource else f"{resource}.list"
 
         def operation() -> Mapping[str, Any]:
             self._quota.consume(bucket, units, endpoint)
@@ -394,19 +399,22 @@ class YouTubeConnector:
                 continue
             try:
                 response = client.list(
-                    "videos",
+                    VIDEO_STATS_RESOURCE,
                     {
-                        # Same 1-unit call; snippet adds the creator-declared
-                        # language, which search results do not carry.
-                        "part": "snippet,statistics",
+                        "part": "statistics",
                         "id": ",".join(chunk),
-                        "fields": "items(id,snippet(defaultLanguage,defaultAudioLanguage),statistics)",
+                        "fields": "items(id,statistics)",
                     },
                     bucket="core",
                 )
             except YouTubeApiError as error:
                 if error.reason != "quotaExceeded":
                     raise
+                # Run logs are public: keep Google's message, drop project numbers.
+                LOGGER.warning(
+                    "YouTube video statistics unavailable: %s",
+                    re.sub(r"\d{6,}", "[redacted]", str(error)),
+                )
                 response = {"items": []}
                 enrichment_failed = True
             details_by_id = {
@@ -419,14 +427,7 @@ class YouTubeConnector:
                 results.append(
                     {
                         "id": video_id,
-                        "snippet": {
-                            **search_item.get("snippet", {}),
-                            **{
-                                key: value
-                                for key, value in detail.get("snippet", {}).items()
-                                if key in ("defaultLanguage", "defaultAudioLanguage") and value
-                            },
-                        },
+                        "snippet": search_item.get("snippet", {}),
                         "statistics": detail.get("statistics", {}),
                     }
                 )
