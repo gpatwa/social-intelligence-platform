@@ -1,9 +1,10 @@
 """Weekly hot-topic draft from Hacker News, new GitHub repositories and AI creators.
 
-Two steps, so every count can be reproduced from a saved file:
+Three steps, so every count can be reproduced from saved files:
 
 ``collect``  reads four weeks of public items with no topic keywords and writes JSON.
 ``score``    matches those items to a reviewed topics file, scores and labels them.
+``review``   writes a page for judging the draft without seeing ranks, scores or labels.
 
 A person or a model may propose the topics file (a name plus match patterns). It
 never supplies counts or scores. Nothing here publishes to the site.
@@ -17,6 +18,7 @@ import html
 import json
 import math
 import os
+import random
 import re
 import sys
 from typing import Any, Callable, Iterable, Mapping, Sequence
@@ -38,6 +40,9 @@ HN_MIN_STORIES, HN_MIN_ENGAGEMENT, HN_SINGLE_STORY = 2, 300, 1000
 REPO_MIN_OWNERS, REPO_MIN_WEEK_STARS = 2, 1000
 CHANNEL_MIN = 2
 RISING = 1.25  # at least a quarter above the usual weekly level in one source
+# A source rising this strongly keeps its topic from being called Cooling.
+SURGE_MIN_ITEMS, SURGE = 3, 2.0
+LISTED, DECOYS = 10, 4  # topics that count towards the publishing rule, and lower-ranked ones mixed in
 WEIGHTS = {"speed": 0.4, "size": 0.3, "spread": 0.3}
 
 SPAM_TEXT = re.compile(
@@ -237,23 +242,35 @@ def _repo_scale(repos: Iterable[Mapping[str, Any]], as_of: date) -> list[float]:
     return [average / total if total else 0.0 for total in totals]
 
 
-def _measure(topic: Mapping[str, Any], data: Mapping[str, Any], repos: Sequence[Mapping[str, Any]], as_of: date):
-    matches = _matcher(topic)
+def _assign(
+    topics: Sequence[Mapping[str, Any]], data: Mapping[str, Any], repos: Sequence[Mapping[str, Any]]
+) -> dict[str, dict[str, list[Mapping[str, Any]]]]:
+    """Give each item to the first topic in the file that matches it, so none counts twice."""
+    owned: dict[str, dict[str, list[Mapping[str, Any]]]] = {t["id"]: {s: [] for s in SOURCES} for t in topics}
     # Repository descriptions often list every tool they support, so a broad topic
     # can set narrower ``repoMatch`` patterns.
-    repo_matches = _matcher(topic, "repoMatch")
+    rows = {"hn": data["hn"], "github": repos, "youtube": data["youtube"]}
+    for source in SOURCES:
+        key = "repoMatch" if source == "github" else "match"
+        matchers = [(topic["id"], _matcher(topic, key)) for topic in topics]
+        for row in rows[source]:
+            text = f"{row['name']} {row['description']}" if source == "github" else row["title"]
+            owner = next((topic_id for topic_id, matches in matchers if matches(text)), None)
+            if owner is not None:
+                owned[owner][source].append(row)
+    return owned
 
-    def weeks(rows: Iterable[Mapping[str, Any]], text: Callable[[Mapping[str, Any]], str], matches=matches):
+
+def _measure(owned: Mapping[str, Sequence[Mapping[str, Any]]], repos: Sequence[Mapping[str, Any]], as_of: date):
+    def weeks(rows: Iterable[Mapping[str, Any]]) -> list[list[Mapping[str, Any]]]:
         out: list[list[Mapping[str, Any]]] = [[] for _ in range(WEEKS)]
         for row in rows:
             index = _week_index(date.fromisoformat(row["date"]), as_of)
-            if index is not None and matches(text(row)):
+            if index is not None:
                 out[index].append(row)
         return out
 
-    hn = weeks(data["hn"], lambda r: r["title"])
-    videos = weeks(data["youtube"], lambda r: r["title"])
-    code = weeks(repos, lambda r: f"{r['name']} {r['description']}", repo_matches)
+    hn, videos, code = weeks(owned["hn"]), weeks(owned["youtube"]), weeks(owned["github"])
     scaled = [len(week) * factor for week, factor in zip(code, _repo_scale(repos, as_of))]
     channels = [len({row["channel"] for row in week}) for week in videos]
     engagement = sum(row["points"] + row["comments"] for row in hn[0])
@@ -273,11 +290,17 @@ def _measure(topic: Mapping[str, Any], data: Mapping[str, Any], repos: Sequence[
     }
     this_week = {"hn": len(hn[0]), "github": scaled[0], "youtube": channels[0]}
     last_week = {"hn": len(hn[1]), "github": scaled[1], "youtube": channels[1]}
+    items = {"hn": len(hn[0]), "github": len(code[0]), "youtube": channels[0]}
     return {
         "backed": backed,
         "speed": speed,
         # Slower than usual, or under half of last week: last week's news is not hot.
         "slowing": {s: speed[s] < 1 or this_week[s] < last_week[s] / 2 for s in SOURCES},
+        # At least double both last week and its usual level.
+        "surging": {
+            s: items[s] >= SURGE_MIN_ITEMS and speed[s] >= SURGE and this_week[s] >= SURGE * last_week[s]
+            for s in SOURCES
+        },
         "size": {"hn": engagement, "github": week_stars, "youtube": channels[0]},
         "voices": len(hn[0]) + owners + channels[0],
         "counts": {
@@ -295,11 +318,17 @@ def _measure(topic: Mapping[str, Any], data: Mapping[str, Any], repos: Sequence[
     }
 
 
-def label_for(backed: Mapping[str, bool], speed: Mapping[str, float], slowing: Mapping[str, bool]) -> str:
+def label_for(
+    backed: Mapping[str, bool],
+    speed: Mapping[str, float],
+    slowing: Mapping[str, bool],
+    surging: Mapping[str, bool],
+) -> str:
     sources = [source for source in SOURCES if backed[source]]
     if not sources:
         return "Too little evidence"
-    if 2 * sum(slowing[source] for source in sources) >= len(sources):
+    surge = any(surging[source] for source in sources)
+    if not surge and 2 * sum(slowing[source] for source in sources) >= len(sources):
         return "Cooling"
     if all(speed[source] < RISING for source in sources):
         return "Steady"
@@ -318,7 +347,8 @@ def score(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -> dict[
     quality = {repo["name"]: repo_quality(repo, owners) for repo in data["github"]}
     good = [repo for repo in data["github"] if quality[repo["name"]] == "ok"]
 
-    measured = {topic["id"]: _measure(topic, data, good, as_of) for topic in topics}
+    owned = _assign(topics, data, good)
+    measured = {topic["id"]: _measure(owned[topic["id"]], good, as_of) for topic in topics}
     ranks = {s: _percentiles({key: m["size"][s] for key, m in measured.items()}) for s in SOURCES}
     results = []
     for topic in topics:
@@ -335,7 +365,7 @@ def score(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -> dict[
             "id": topic["id"],
             "name": topic["name"],
             "summary": topic.get("summary", ""),
-            "label": label_for(m["backed"], m["speed"], m["slowing"]),
+            "label": label_for(m["backed"], m["speed"], m["slowing"], m["surging"]),
             "score": round(100 * sum(WEIGHTS[key] * value for key, value in parts.items())),
             "parts": {key: round(value, 2) for key, value in parts.items()},
             "sources": used,
@@ -357,7 +387,79 @@ def score(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -> dict[
             "githubReview": sum(value == "review" for value in quality.values()),
         },
         "topics": results,
+        # The input that produced this draft, so it can be scored again.
+        "topicsFile": list(topics),
     }
+
+
+# --- review ------------------------------------------------------------------
+
+REVIEW_PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Hot topics to judge</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:auto;padding:24px 20px 0}
+h1{line-height:1.15}h2{font-size:20px;margin:0}
+section{border-top:1px solid #8888;padding:20px 0}a{color:inherit}ul{padding-left:20px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;margin-right:8px;border:2px solid;border-radius:8px;
+background:none;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:CanvasText;color:Canvas}button:disabled{opacity:.45;cursor:default}
+footer{position:sticky;bottom:0;background:Canvas;border-top:2px solid;padding:12px 0}
+textarea{width:100%;height:220px}
+</style></head><body>
+<h1>Which of these were hot, __WEEK__?</h1>
+<p>__COUNT__ topics in random order. Mark every one. Ranks, scores and labels stay hidden until you have answered.</p>
+__TOPICS__
+<p id="blocked" hidden>Copying was blocked. Select this text instead:<textarea id="text" readonly></textarea></p>
+<footer><button id="copy" disabled>Copy my answers</button> <span id="left" aria-live="polite"></span></footer>
+<script>{
+const key='hot-topics-review-__AS_OF__',topics=[...document.querySelectorAll('section')],$=id=>document.getElementById(id);
+let answers={};try{answers=JSON.parse(localStorage.getItem(key))||{}}catch{}
+const draw=()=>{let left=0;for(const t of topics){if(!answers[t.id])left++;
+for(const b of t.querySelectorAll('button'))b.setAttribute('aria-pressed',answers[t.id]===b.value)}
+$('copy').disabled=left>0;$('left').textContent=left?left+' left':'All answered'};
+document.addEventListener('click',e=>{const b=e.target.closest('section button');if(!b)return;
+answers[b.closest('section').id]=b.value;try{localStorage.setItem(key,JSON.stringify(answers))}catch{}draw()});
+$('copy').onclick=async()=>{const text='My hot-topic answers, __WEEK__:\\n'+topics.map(t=>
+t.querySelector('h2').textContent+': '+answers[t.id]).join('\\n');
+try{await navigator.clipboard.writeText(text);$('left').textContent='Copied. Paste it in the chat'}
+catch{$('blocked').hidden=false;$('text').value=text;$('text').select()}};
+draw()}</script></body></html>
+"""
+
+
+def review_page(draft: Mapping[str, Any]) -> str:
+    """A page of the top ten and four lower topics, shuffled, with nothing that shows which is which."""
+    ranked = [topic for topic in draft["topics"] if topic["sources"]]
+    needed = LISTED + DECOYS
+    if len(ranked) < needed:
+        raise HotTopicsError(f"a review needs {needed} topics with enough evidence, found {len(ranked)}")
+    chosen = ranked[:needed]
+    # Seeded by the week, so building the page again keeps the same order.
+    random.Random(draft["asOf"]).shuffle(chosen)
+    sections = []
+    for topic in chosen:
+        links = "".join(
+            f'<li><a href="{html.escape(row["url"])}">{html.escape(row.get("title") or row["name"])}</a></li>'
+            for source in SOURCES
+            for row in topic["evidence"][source][:2]
+            if row["url"].startswith("https://")
+        )
+        sections.append(
+            f'<section id="{html.escape(topic["id"])}"><h2>{html.escape(topic["name"])}</h2>'
+            f'<p>{html.escape(topic["summary"])}</p><ul>{links}</ul>'
+            '<button value="hot">Hot</button><button value="not hot">Not hot</button></section>'
+        )
+    values = {
+        "__WEEK__": f"{draft['weekStart']} to {draft['weekEnd']}",
+        "__COUNT__": str(needed),
+        "__AS_OF__": draft["asOf"],
+        "__TOPICS__": "\n".join(sections),  # last, so topic text is never treated as a placeholder
+    }
+    page = REVIEW_PAGE
+    for name, value in values.items():
+        page = page.replace(name, value)
+    return page
 
 
 # --- command line ------------------------------------------------------------
@@ -385,10 +487,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     rank.add_argument("--data", required=True)
     rank.add_argument("--topics", required=True)
     rank.add_argument("--out", required=True)
+    review = commands.add_parser("review")
+    review.add_argument("--draft", required=True)
+    review.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "score":
             _write(args.out, score(_load(args.data), _load(args.topics)))
+            return 0
+        if args.command == "review":
+            page = review_page(_load(args.draft))
+            with open(args.out, "w", encoding="utf-8") as handle:
+                handle.write(page)
             return 0
         as_of = date.fromisoformat(args.as_of) if args.as_of else datetime.now(timezone.utc).date()
         key = os.environ.get("YOUTUBE_API_KEY", "")
