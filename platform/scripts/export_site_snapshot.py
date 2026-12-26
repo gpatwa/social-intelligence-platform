@@ -23,6 +23,12 @@ DEFAULT_CATALOG = "dev"
 DEFAULT_SCHEMA = "social_intelligence_dev"
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 POLL_DEADLINE_SECONDS = 300
+ERROR_CODE = re.compile(r"[A-Z_]{1,60}")
+# Text in a Databricks error message, and what we print instead of it.
+KNOWN_ERRORS = {
+    "free daily limit": "the workspace has used its free daily compute limit",
+    "cannot create the resource": "Databricks could not start the SQL warehouse",
+}
 
 TOPIC_IDS = ["governance_security", "reliability", "evals", "framework", "mcp", "build_vs_buy"]
 TOPIC_NAMES = {
@@ -532,6 +538,20 @@ def _check_ident(value, what):
     return value
 
 
+def _error_reason(exc):
+    """The error code, and a fixed phrase for known messages; never the message itself."""
+    try:
+        body = json.loads(exc.read().decode())
+        code, message = str(body.get("error_code") or ""), str(body.get("message") or "").lower()
+    except Exception:  # noqa: BLE001 - the reason is optional, the status code is enough
+        return ""
+    reason = f" {code}" if ERROR_CODE.fullmatch(code) else ""
+    for text, meaning in KNOWN_ERRORS.items():
+        if text in message:
+            return f"{reason}: {meaning}"
+    return reason
+
+
 def _request(url, token, body=None):
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(url, data=data, method="POST" if body is not None else "GET")
@@ -541,8 +561,8 @@ def _request(url, token, body=None):
         with urllib.request.urlopen(req, timeout=120) as resp:
             return json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
-        # Report only the status code: never echo headers, URL or body.
-        raise SnapshotError(f"Databricks request failed with HTTP {exc.code}") from None
+        # Never echo headers, URL or body: these logs are public.
+        raise SnapshotError(f"Databricks request failed with HTTP {exc.code}{_error_reason(exc)}") from None
     except Exception as exc:  # noqa: BLE001 - message must not carry the token
         raise SnapshotError(f"Databricks request failed ({type(exc).__name__})") from None
 
