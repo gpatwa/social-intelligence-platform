@@ -1,6 +1,7 @@
 from datetime import date
 import json
 from pathlib import Path
+import re
 import unittest
 
 from social_intelligence import hot_topics as ht
@@ -59,6 +60,41 @@ class HotTopicsTest(unittest.TestCase):
         youtube = [video(i, f"C{i}", "Skydive", "2026-12-15") for i in range(11)]
         youtube += [video(20, "A", "Skydive"), video(21, "B", "Skydive")]
         self.assertEqual(draft([TOPIC], youtube=youtube)["topics"][0]["label"], "Cooling")
+
+    def test_one_strong_rise_is_not_cooling(self):
+        # Two of three sources slow while creators go from 0 to 4.
+        hn = [story(i, "Skydive", "2026-12-08") for i in range(9)]
+        hn += [story(90 + i, "Skydive", "2026-12-20") for i in range(2)]
+        github = [repo(f"old{i}/x", "2026-12-08") for i in range(9)] + [repo("a/x"), repo("b/x")]
+        github += [repo(f"other{i}/x", description="unrelated") for i in range(9)]
+        youtube = [video(i, f"C{i}", "Skydive") for i in range(4)]
+        self.assertEqual(draft([TOPIC], hn, github, youtube[:2])["topics"][0]["label"], "Cooling")
+        self.assertEqual(draft([TOPIC], hn, github, youtube)["topics"][0]["label"], "Hot")
+
+    def test_each_item_counts_for_the_first_matching_topic_only(self):
+        broad = {"id": "any", "name": "Any", "match": ["skydive", "agent"]}
+        hn = [story(1, "Skydive agent", "2026-12-20", 2000), story(2, "New agent", "2026-12-20", 2000)]
+        counts = {t["id"]: t["counts"]["hnStories"][0] for t in draft([TOPIC, broad], hn=hn)["topics"]}
+        self.assertEqual(counts, {"sky": 1, "any": 1})
+
+    def test_draft_keeps_the_topics_that_produced_it(self):
+        self.assertEqual(draft([TOPIC])["topicsFile"], [TOPIC])
+
+    def test_review_page_is_blind_and_shuffled(self):
+        topics = [{"id": f"t{i:02}", "name": f"<Topic {i:02}>", "match": [f"word{i:02}"]} for i in range(15)]
+        hn = [{**story(i, f"word{i:02}", "2026-12-20", 5000 - i), "url": f"https://example.com/{i}"} for i in range(15)]
+        result = draft(topics, hn=hn)
+        page = ht.review_page(result)
+        shown = re.findall(r'<section id="(\w+)"', page)
+        ranked = [topic["id"] for topic in result["topics"]]
+        self.assertEqual(sorted(shown), sorted(ranked[:14]))
+        self.assertNotEqual(shown, ranked[:14])
+        self.assertEqual(page, ht.review_page(result))
+        self.assertIn("&lt;Topic 00&gt;", page)
+        for hidden in ("<Topic", "Debated on HN", "Cooling", "__"):
+            self.assertNotIn(hidden, page)
+        with self.assertRaises(ht.HotTopicsError):
+            ht.review_page(draft(topics[:13], hn=hn))
 
     def test_flat_topic_is_steady(self):
         days = ("2026-12-20", "2026-12-15", "2026-12-08", "2026-12-01")
