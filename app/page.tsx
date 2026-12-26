@@ -6,6 +6,7 @@ import { topicSignals } from "./data/topic-signals";
 import { adoptionAsOf, adoptionCopy, adoptionRows, formatCount, formatGrowth } from "./data/adoption";
 import { angles } from "./data/angles";
 import { approvedIdea } from "./data/brief-ideas";
+import { hotTopicsPath, hotTopicsWeek } from "./data/hot-topics";
 import { briefCard, briefImage, briefPath, briefTitle, briefs, formatWeekRange, rssPath } from "./data/briefs";
 
 const latest = briefs[0];
@@ -52,6 +53,9 @@ export default function Home() {
           <p className="ds-lede">
             For marketers at AI and developer-tool companies. Each week: the
             top topics, an idea to write about, and the source posts to check.
+          </p>
+          <p className="ds-source">
+            Also see <a href={hotTopicsPath}>hot topics in AI, {hotTopicsWeek}</a>, from Hacker News, GitHub and YouTube.
           </p>
           <div className="ds-lead">
             <div>

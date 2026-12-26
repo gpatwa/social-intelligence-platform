@@ -10,6 +10,8 @@
 - GitHub adoption for 7 watched agent repositories: stars, 30-day star growth, forks,
   releases and mentions.
 - A weekly brief: topics, tools mentioned, GitHub releases and videos to read.
+- Hot topics: a dated list from Hacker News, new GitHub repositories and 14 YouTube channels,
+  scored by code and marked hot by a person. Its keyword matching has not been measured.
 - Content ideas, drafted with AI and not tested. Ideas on a weekly brief are approved by a person.
 - Method, limits and pipeline status (on the How it works page).
 - A seven-day pilot planner and an agent-stack advisor (illustrative, not scored).
@@ -21,11 +23,12 @@
 - Counts describe the collected sample, shaped by our own search queries, not the market.
   The YouTube queries favour governance, guardrails, observability and reliability.
 - Stars and forks show attention, not production use.
-- Data refreshes twice a week (Monday and Thursday).
+- Data refreshes twice a week (Monday and Thursday). The hot topics list does not; it shows its own dates.
 
 ## Pages
 
 - [Home](https://signals.koraiq.dev/)
+- [Hot topics](https://signals.koraiq.dev/hot-topics)
 - [How it works](https://signals.koraiq.dev/how-it-works)
 - [Pilot tools](https://signals.koraiq.dev/pilot)
 - [Weekly brief](https://signals.koraiq.dev/brief)

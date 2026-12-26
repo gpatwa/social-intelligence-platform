@@ -1310,7 +1310,7 @@ button.ds-btn {
 }
 
 /* Full navigation does not fit below 960px: use the menu button instead. */
-@media (max-width: 960px) {
+@media (max-width: 1040px) {
   .nav-toggle {
     display: inline-flex;
   }
@@ -1468,5 +1468,83 @@ button.ds-btn {
 @media (max-width: 800px) {
   .ds-angles {
     grid-template-columns: 1fr;
+  }
+}
+
+.ds-hero > .ds-source a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.ds-hot {
+  counter-reset: hot;
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+}
+
+.ds-hot > li {
+  border-top: 1px solid var(--border);
+  counter-increment: hot;
+  padding: 24px 0 24px 48px;
+  position: relative;
+}
+
+.ds-hot > li::before {
+  content: counter(hot);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  left: 0;
+  line-height: 1.25;
+  position: absolute;
+}
+
+.ds-hot h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0 0 4px;
+}
+
+.ds-hot p,
+.ds-method li {
+  line-height: 1.6;
+  margin: 0 0 8px;
+  max-width: 68ch;
+}
+
+.ds-hot .ds-hot-counts {
+  align-items: center;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  gap: 4px 16px;
+  max-width: none;
+}
+
+.ds-hot-counts .ds-chip {
+  color: var(--text);
+}
+
+.ds-hot .ds-link-list {
+  margin: 0;
+}
+
+.ds-hot .ds-link-list li + li {
+  border-top: 0;
+}
+
+.ds-method {
+  list-style: disc;
+  margin: 16px 0 0;
+  padding-left: 20px;
+}
+
+@media (max-width: 640px) {
+  .ds-hot > li {
+    padding-left: 32px;
   }
 }

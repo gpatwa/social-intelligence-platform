@@ -89,6 +89,24 @@ test("server-renders the Social Intelligence landing page", async () => {
   assert.match(html, /href="\/pilot"/);
 });
 
+test("server-renders the hot topics a person marked hot, with dates, sources and limits", async () => {
+  const { topics } = JSON.parse(await readFile(new URL("../app/data/hot-topics.json", import.meta.url), "utf8"));
+  const response = await render("/hot-topics");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  const text = textOf(html);
+  assert.match(text, /18–24 Dec 2026/);
+  assert.equal(html.match(/<ol class="ds-hot">[\s\S]*?<\/ol>/)[0].match(/<h3>/g).length, topics.length);
+  for (const topic of topics) {
+    assert.ok(text.includes(topic.name), topic.id);
+    for (const source of topic.sources) assert.ok(html.includes(`href="${source.url}"`), source.url);
+  }
+  assert.match(text, /We have not measured how accurate that is/);
+  assert.match(text, /made by Anthropic/);
+  const home = await (await render("/")).text();
+  assert.match(home.match(/<section class="ds-hero"[\s\S]*?<\/section>/)[0], /href="\/hot-topics"/);
+});
+
 test("server-renders the how-it-works page", async () => {
   const response = await render("/how-it-works");
   assert.equal(response.status, 200);
@@ -253,11 +271,11 @@ test("fails closed when the metrics table is not initialized", async () => {
 });
 
 test("primary navigation is shared, follows page order and has a menu button", async () => {
-  for (const path of ["/", "/how-it-works", "/pilot", "/brief"]) {
+  for (const path of ["/", "/hot-topics", "/how-it-works", "/pilot", "/brief"]) {
     const html = await (await render(path)).text();
     const nav = html.match(/<nav[^>]*id="site-nav-links"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ["/#topics", "/#angles", "/#evidence", "/#adoption", "/how-it-works", "/pilot"], path);
+    assert.deepEqual(hrefs, ["/hot-topics", "/#topics", "/#angles", "/#evidence", "/#adoption", "/how-it-works", "/pilot"], path);
     assert.match(html, /<button[^>]*class="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav-links"/);
     assert.match(html, /href="#main"[^>]*>Skip to main content/);
     assert.match(html, /<main[^>]*id="main"/);
@@ -281,7 +299,7 @@ test("primary navigation is shared, follows page order and has a menu button", a
 
 test("gives each route its own canonical link and description", async () => {
   const descriptions = new Set();
-  const paths = ["/", "/how-it-works", "/pilot", "/privacy", "/terms", "/data-deletion"];
+  const paths = ["/", "/hot-topics", "/how-it-works", "/pilot", "/privacy", "/terms", "/data-deletion"];
   for (const path of paths) {
     const html = await (await render(path)).text();
     const canonicals = [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((m) => m[1]);
@@ -311,7 +329,7 @@ test("public discovery files point at the canonical host", async () => {
   assert.match(robots, /Sitemap: https:\/\/signals\.koraiq\.dev\/sitemap\.xml/);
   assert.match(robots, /Disallow: \/api\//);
   const sitemap = await (await render("/sitemap.xml")).text();
-  for (const path of ["", "how-it-works", "pilot", "privacy", "terms", "data-deletion"]) {
+  for (const path of ["", "hot-topics", "how-it-works", "pilot", "privacy", "terms", "data-deletion"]) {
     assert.ok(sitemap.includes(`<loc>https://signals.koraiq.dev/${path}</loc>`), path);
   }
   const llms = await read("llms.txt");
@@ -324,7 +342,7 @@ test("the advisor score is labelled illustrative and llms.txt lists every page",
   const advisor = await readFile(new URL("../app/agent-stack-advisor.tsx", import.meta.url), "utf8");
   assert.match(advisor, /illustrative fit score, fixed rule/);
   const llms = await readFile(new URL("../public/llms.txt", import.meta.url), "utf8");
-  for (const path of ["how-it-works", "pilot"]) {
+  for (const path of ["hot-topics", "how-it-works", "pilot"]) {
     assert.ok(llms.includes(`https://signals.koraiq.dev/${path}`), path);
   }
 });

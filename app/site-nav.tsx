@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-// Home section links follow the order of the sections on the page. They are
+// Home section links follow the order of the sections on the home page. They are
 // written as /#id so they also work from the other pages.
 export const siteNavLinks = [
+  { href: "/hot-topics", label: "Hot topics" },
   { href: "/#topics", label: "Topics" },
   { href: "/#angles", label: "Content ideas" },
   { href: "/#evidence", label: "Latest videos" },
@@ -13,7 +14,7 @@ export const siteNavLinks = [
   { href: "/pilot", label: "Pilot tools" },
 ] as const;
 
-export type SitePage = "home" | "brief" | "how-it-works" | "pilot";
+export type SitePage = "home" | "hot-topics" | "brief" | "how-it-works" | "pilot";
 
 export function SiteNav({ page }: { page: SitePage }) {
   const [open, setOpen] = useState(false);

@@ -1,0 +1,75 @@
+[
+  {
+    "id": "codex-music",
+    "name": "OpenAI stops Codex composing music",
+    "match": ["codex.*(music|midi|compos)", "(music|midi|compos).*codex"]
+  },
+  {
+    "id": "rattle",
+    "name": "Rattle, Anthropic's new language",
+    "match": ["\\brattle\\b", "anthropic just kill rust"]
+  },
+  {
+    "id": "real-uses",
+    "name": "Real examples of people using AI",
+    "match": ["real uses", "real people are using", "people are using (claude|chatgpt)", "use cases", "actually uses?\\b", "ways to use", "built an? .* with claude"],
+    "repoMatch": ["awesome.*use.?cases"]
+  },
+  {
+    "id": "ai-control",
+    "name": "Who controls AI: safety, pauses and new laws",
+    "match": ["prioritized winning over safety", "guardrails enforced by law", "influence government", "washington fight", "congress", "safe ai bill", "safeguards on ai research", "ai safety", "goal drift", "pause ai", "misalignment", "agent control and monitoring", "peek inside anthropic", "ai oligopoly"]
+  },
+  {
+    "id": "claude-restrictions",
+    "name": "Claude refusing work, and the backlash",
+    "match": ["no claude", "mitnc", "goodbye, anthropic", "backlash", "scientific freedom", "threats to scien", "block(s|ing)? .*(anthropic|research|family)", "anthropic.*(block|trust|greatest threat|policy|doing\\?|panic|need you|two tier|naughty|pretrain|data retention)", "cancel(l?ing)? (my )?(anthropic|claude)", "move to from claude", "stop using claude", "claude.*(refus|won't|stopping my|defense access|you can't use)", "can't use claude", "opus ?5\\.[56].*(refus|block|safeguard|data retention|for science)", "do not use opus", "hit refusals", "don.t pay claude", "declaude", "bring an end to our luck", "need(s)? you forever"]
+  },
+  {
+    "id": "opus-5-6",
+    "name": "Claude Opus 5.6 and Sonnet 5.6",
+    "match": ["(opus|sonnet|claude) ?5\\.6", "5\\.6 (opus|sonnet)", "neon vs\\.? opus", "\\bnew in claude"]
+  },
+  {
+    "id": "nvidia-models",
+    "name": "Nvidia as an AI model company",
+    "match": ["nvidia.*(model|nemotron|computer agent)", "nemotron"]
+  },
+  {
+    "id": "gemini",
+    "name": "Google's Gemini Helium and Gemini Agent",
+    "match": ["gemini (helium|agent)", "\\bhelium\\b", "google got gemini"]
+  },
+  {
+    "id": "skydive",
+    "name": "ChatGPT Skydive and its free alternatives",
+    "match": ["skydive"]
+  },
+  {
+    "id": "gpt-astra",
+    "name": "GPT-6.3 Astra",
+    "match": ["\\bastra\\b"]
+  },
+  {
+    "id": "open-models",
+    "name": "Open models as a way out of paid AI",
+    "match": ["deepseek", "\\bkimi\\b", "\\bglm-?\\d", "mistral", "\\bqwen", "open.?(weight|source) (ai|llm|model)", "open models"],
+    "repoMatch": ["open.?(weight|source) (llm|model)"]
+  },
+  {
+    "id": "claude-code",
+    "name": "Getting more out of Claude Code and Codex",
+    "match": ["claude code", "\\bcodex\\b", "claude skills?", "skill\\.md", "skill loops", "claude users", "master ai agents"],
+    "repoMatch": ["claude.?code.*skill", "skill.*claude.?code", "\\b(claude|codex)\\b.*\\bskills?\\b", "\\bskills?\\b.*\\b(claude|codex)\\b"]
+  },
+  {
+    "id": "ai-creative",
+    "name": "Making video, 3D and web design with AI",
+    "match": ["ai video", "3d build", "web design", "video editing"]
+  },
+  {
+    "id": "plans-2027",
+    "name": "AI predictions and plans for 2027",
+    "match": ["(ai|agents?|claude|skills).*2027", "2027.*\\bai\\b"]
+  }
+]
