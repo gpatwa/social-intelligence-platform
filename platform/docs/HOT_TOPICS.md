@@ -17,11 +17,20 @@ X is left out: YouTube gives the same creators for free.
 
 1. The `Hot topics data (draft)` workflow runs `collect` and keeps four weeks of items as a run artifact.
 2. A person or a model proposes `topics.json`: a name, a summary and match patterns for each topic.
-   It cannot supply counts or scores.
-3. `score` counts the matches, then scores and labels each topic:
+   It cannot supply counts or scores. Put narrow topics before broad ones, because each story,
+   video or repository counts only for the first topic that matches it. Include at least 14 topics.
+3. Commit that file as `config/hot_topics/weeks/<asOf>.json`. The collected data expires after
+   90 days; without the topics file a week cannot be scored again.
+4. `score` counts the matches, then scores and labels each topic:
 
 ```
 python -m social_intelligence.hot_topics score --data hot-topics-data.json --topics topics.json --out draft.json
+```
+
+5. `review` writes the page the owner judges:
+
+```
+python -m social_intelligence.hot_topics review --draft draft.json --out review.html
 ```
 
 ## Score
@@ -33,8 +42,10 @@ python -m social_intelligence.hot_topics score --data hot-topics-data.json --top
 A channel has one vote per topic. **Hot** needs two sources and a rise of at least a
 quarter in one of them. A rising topic with one source is named for that source.
 **Steady** topics are big but not rising. A topic is **Cooling** when at least half of
-its sources are below their usual level, or under half of last week. The weights and
-thresholds are starting guesses, set on one week of data.
+its sources are below their usual level, or under half of last week. The exception is a
+strong rise: a topic is not Cooling if a source backing it has at least 3 items (stories,
+repositories or channels), at least double last week and at least double its usual level.
+The weights and thresholds are starting guesses, set on one week of data.
 
 Repository descriptions often list every tool they support, so a broad topic can set
 narrower `repoMatch` patterns.
@@ -53,3 +64,13 @@ narrower `repoMatch` patterns.
 ## Publishing rule
 
 Publish only after the owner marks at least 8 of the top 10 as hot, two weeks running.
+
+- The review is blind: the top 10 and the next 4 topics are shuffled, with ranks, scores and
+  labels hidden. Only the top 10 count towards the 8. The other 4 show whether the
+  ranking separates hot topics from ordinary ones.
+- Every topic needs an answer before the page copies them. A missing answer counts as not hot.
+- Rules are fixed before a week's data is collected, not adjusted after seeing it.
+
+| Week | Hot in top 10 | Notes |
+|---|---|---|
+| 18–24 December 2026 | 8, with 2 unanswered | Not blind, and the Hot and Cooling rules were set on this week's data |
