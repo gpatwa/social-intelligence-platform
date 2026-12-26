@@ -1,6 +1,10 @@
 # Hot topics draft
 
-**Status: draft for the owner to judge. Not scheduled, not published.**
+**Status: collection is manual and not scheduled.** The owner chose to publish the first list
+(18–24 December 2026) at `/hot-topics` before the two-week rule below was met. It shows the 8
+topics they marked hot and leaves out the 2 they did not answer. The page reads
+`app/data/hot-topics.json`; merging a change to that file publishes it at the next scheduled
+site deploy (Monday and Thursday, 13:20 UTC).
 
 The site's fixed topics follow its own search terms, so they cannot show what is
 hot. This draft starts from open sources and names topics afterwards.

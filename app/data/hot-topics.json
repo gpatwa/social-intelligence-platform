@@ -1,0 +1,270 @@
+{
+  "weekStart": "2026-12-18",
+  "weekEnd": "2026-12-24",
+  "topics": [
+    {
+      "id": "claude-restrictions",
+      "name": "Claude refusing work, and the backlash",
+      "summary": "Developers object to new limits on what Claude will do, and some are leaving or changing their licenses.",
+      "label": "Hot",
+      "hnStories": [
+        30,
+        3
+      ],
+      "newRepos": [
+        2,
+        0
+      ],
+      "creators": [
+        3,
+        0
+      ],
+      "idea": "List the tasks AI tools now refuse for your team, and what you switched to.",
+      "sources": [
+        {
+          "label": "Hacker News: argues Anthropic is a threat to scientific freedom",
+          "url": "https://news.ycombinator.com/item?id=50965083"
+        },
+        {
+          "label": "Hacker News: a developer says goodbye to Anthropic",
+          "url": "https://news.ycombinator.com/item?id=50983207"
+        },
+        {
+          "label": "YouTube: on the long list of things the new model will not do",
+          "url": "https://www.youtube.com/watch?v=aPqG5OIbiJo"
+        },
+        {
+          "label": "GitHub: an MIT-style license that excludes Claude",
+          "url": "https://github.com/the-shop/mitnc"
+        }
+      ]
+    },
+    {
+      "id": "opus-5-6",
+      "name": "Claude Opus 5.6 and Sonnet 5.6",
+      "summary": "What the new models do well, and where testers were let down.",
+      "label": "Hot",
+      "hnStories": [
+        8,
+        0
+      ],
+      "newRepos": [
+        1,
+        0
+      ],
+      "creators": [
+        10,
+        0
+      ],
+      "idea": "Give Opus 5.6 one real task from your job and show the result, good or bad.",
+      "sources": [
+        {
+          "label": "Hacker News: the launch discussion",
+          "url": "https://news.ycombinator.com/item?id=50995718"
+        },
+        {
+          "label": "Hacker News: a comparison of Neon and Opus beyond benchmarks",
+          "url": "https://news.ycombinator.com/item?id=51030851"
+        },
+        {
+          "label": "YouTube: the same game built at every effort level",
+          "url": "https://www.youtube.com/watch?v=tQfzIHSw2ds"
+        }
+      ]
+    },
+    {
+      "id": "rattle",
+      "name": "Rattle, Anthropic's new language",
+      "summary": "A new programming language from Anthropic. Developers dispute whether it is built to block AI research.",
+      "label": "Hot",
+      "hnStories": [
+        6,
+        0
+      ],
+      "newRepos": [
+        2,
+        2
+      ],
+      "creators": [
+        1,
+        0
+      ],
+      "idea": "Ask three developers if they would use a language made by an AI company, and why.",
+      "sources": [
+        {
+          "label": "Hacker News: the launch discussion",
+          "url": "https://news.ycombinator.com/item?id=50953345"
+        },
+        {
+          "label": "Hacker News: three bugs reported in the verified parser",
+          "url": "https://news.ycombinator.com/item?id=50958822"
+        },
+        {
+          "label": "Hacker News: claims the design prevents machine-learning research",
+          "url": "https://news.ycombinator.com/item?id=50984921"
+        },
+        {
+          "label": "GitHub: the language's repository",
+          "url": "https://github.com/anthropics/rattle"
+        }
+      ]
+    },
+    {
+      "id": "nvidia-models",
+      "name": "Nvidia as an AI model company",
+      "summary": "The chip maker says it will build frontier models.",
+      "label": "Debated on HN",
+      "hnStories": [
+        6,
+        0
+      ],
+      "newRepos": [
+        1,
+        0
+      ],
+      "creators": [
+        0,
+        0
+      ],
+      "sources": [
+        {
+          "label": "Hacker News: Nvidia's chief executive on becoming a model company",
+          "url": "https://news.ycombinator.com/item?id=51036170"
+        },
+        {
+          "label": "Hacker News: Nvidia joins the Frontier Model Forum",
+          "url": "https://news.ycombinator.com/item?id=50995231"
+        }
+      ]
+    },
+    {
+      "id": "claude-code",
+      "name": "Getting more out of Claude Code and Codex",
+      "summary": "Set-ups, skills and habits for coding agents.",
+      "label": "Hot",
+      "hnStories": [
+        1,
+        2
+      ],
+      "newRepos": [
+        4,
+        2
+      ],
+      "creators": [
+        4,
+        0
+      ],
+      "sources": [
+        {
+          "label": "YouTube: Claude Code basics, updated for Opus 5.6",
+          "url": "https://www.youtube.com/watch?v=qH1I5qr3PD4"
+        },
+        {
+          "label": "YouTube: running skills in loops",
+          "url": "https://www.youtube.com/watch?v=79WJ0YNDY6E"
+        },
+        {
+          "label": "YouTube: working with agents in Claude, Codex and Gemini",
+          "url": "https://www.youtube.com/watch?v=UWYktifEeEc"
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "name": "Google's Gemini Helium and Gemini Agent",
+      "summary": "A new Gemini model and an agent that does tasks.",
+      "label": "Hot",
+      "hnStories": [
+        3,
+        1
+      ],
+      "newRepos": [
+        0,
+        0
+      ],
+      "creators": [
+        2,
+        0
+      ],
+      "sources": [
+        {
+          "label": "Hacker News: the Gemini Helium discussion",
+          "url": "https://news.ycombinator.com/item?id=50953587"
+        },
+        {
+          "label": "Hacker News: argues Gemini is back at the frontier",
+          "url": "https://news.ycombinator.com/item?id=51012173"
+        },
+        {
+          "label": "YouTube: a test of Gemini Agent on real work",
+          "url": "https://www.youtube.com/watch?v=JNBKeaPDIk8"
+        }
+      ]
+    },
+    {
+      "id": "real-uses",
+      "name": "Real examples of people using AI",
+      "summary": "Lists of concrete uses at work and at home.",
+      "label": "Creators are discussing",
+      "hnStories": [
+        0,
+        0
+      ],
+      "newRepos": [
+        0,
+        0
+      ],
+      "creators": [
+        6,
+        3
+      ],
+      "idea": "Show five things your own customers do with AI, and what each one replaced.",
+      "sources": [
+        {
+          "label": "YouTube: 25 uses of Opus 5.6",
+          "url": "https://www.youtube.com/watch?v=FYKWd9dY79Y"
+        },
+        {
+          "label": "YouTube: how Claude Code's creator uses it",
+          "url": "https://www.youtube.com/watch?v=vtI-k9Zt_LI"
+        },
+        {
+          "label": "YouTube: how a Microsoft Copilot leader uses it",
+          "url": "https://www.youtube.com/watch?v=uXWFncEexBQ"
+        }
+      ]
+    },
+    {
+      "id": "open-models",
+      "name": "Open models as a way out of paid AI",
+      "summary": "DeepSeek, Kimi, GLM and Mistral as cheaper or less restricted choices.",
+      "label": "Steady",
+      "hnStories": [
+        15,
+        17
+      ],
+      "newRepos": [
+        0,
+        0
+      ],
+      "creators": [
+        0,
+        1
+      ],
+      "sources": [
+        {
+          "label": "Hacker News: the Mistral Discovery launch",
+          "url": "https://news.ycombinator.com/item?id=51008586"
+        },
+        {
+          "label": "Hacker News: the Kimi K3.2 Flash release",
+          "url": "https://news.ycombinator.com/item?id=51000756"
+        },
+        {
+          "label": "Hacker News: a guide to starting with open models",
+          "url": "https://news.ycombinator.com/item?id=50991550"
+        }
+      ]
+    }
+  ]
+}
