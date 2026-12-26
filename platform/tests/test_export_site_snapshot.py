@@ -619,6 +619,28 @@ class HttpTests(unittest.TestCase):
         self.assertNotIn(self.TOKEN, repr(ctx.exception))
         self.assertIn("401", str(ctx.exception))
 
+    def error_for(self, body):
+        err = urllib.error.HTTPError("https://h/api", 400, "Bad Request", {}, io.BytesIO(body))
+        with mock.patch.object(mod.urllib.request, "urlopen", side_effect=err):
+            with self.assertRaises(mod.SnapshotError) as ctx:
+                mod.run_sql("https://h", self.TOKEN, "wh", "SELECT 1")
+        return str(ctx.exception)
+
+    def test_http_error_gives_a_safe_reason(self):
+        def body(code, message):
+            return json.dumps({"error_code": code, "message": message}).encode()
+
+        limit = "Cannot run the resource because you have hit your free daily limit. " + self.TOKEN
+        base = "Databricks request failed with HTTP 400"
+        self.assertEqual(
+            self.error_for(body("BAD_REQUEST", limit)),
+            f"{base} BAD_REQUEST: the workspace has used its free daily compute limit",
+        )
+        # An unknown message, an odd code or a body that is not JSON is never printed.
+        self.assertEqual(self.error_for(body("BAD_REQUEST", self.TOKEN)), f"{base} BAD_REQUEST")
+        self.assertEqual(self.error_for(body(self.TOKEN, "")), base)
+        self.assertEqual(self.error_for(b"<html>" + self.TOKEN.encode()), base)
+
     def test_token_not_in_generic_error(self):
         with mock.patch.object(mod.urllib.request, "urlopen", side_effect=OSError("boom " + self.TOKEN)):
             with self.assertRaises(mod.SnapshotError) as ctx:
