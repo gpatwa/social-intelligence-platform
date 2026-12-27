@@ -24,6 +24,10 @@ DEFAULT_SCHEMA = "social_intelligence_dev"
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 POLL_DEADLINE_SECONDS = 300
 ERROR_CODE = re.compile(r"[A-Z_]{1,60}")
+# Unknown messages are printed as plain words only: letters, at most 20 of them, with
+# ordinary punctuation around. IDs, tokens, addresses, paths and numbers become [x].
+PLAIN_WORD = re.compile(r"[('\"]*[A-Za-z]{1,20}(?:['-][A-Za-z]{1,20})?[)'\".,:;!?]*")
+MAX_ERROR_WORDS = 40
 # Text in a Databricks error message, and what we print instead of it.
 KNOWN_ERRORS = {
     "free daily limit": "the workspace has used its free daily compute limit",
@@ -538,18 +542,24 @@ def _check_ident(value, what):
     return value
 
 
+def _plain_words(text):
+    words = str(text or "").split()[:MAX_ERROR_WORDS]
+    return " ".join(word if PLAIN_WORD.fullmatch(word) else "[x]" for word in words)
+
+
 def _error_reason(exc):
-    """The error code, and a fixed phrase for known messages; never the message itself."""
+    """The error code, then a fixed phrase for a known message or its plain words."""
     try:
         body = json.loads(exc.read().decode())
-        code, message = str(body.get("error_code") or ""), str(body.get("message") or "").lower()
+        code, message = str(body.get("error_code") or ""), str(body.get("message") or "")
     except Exception:  # noqa: BLE001 - the reason is optional, the status code is enough
         return ""
     reason = f" {code}" if ERROR_CODE.fullmatch(code) else ""
     for text, meaning in KNOWN_ERRORS.items():
-        if text in message:
+        if text in message.lower():
             return f"{reason}: {meaning}"
-    return reason
+    words = _plain_words(message)
+    return f"{reason}: {words}" if words else reason
 
 
 def _request(url, token, body=None):
@@ -561,19 +571,37 @@ def _request(url, token, body=None):
         with urllib.request.urlopen(req, timeout=120) as resp:
             return json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
-        # Never echo headers, URL or body: these logs are public.
+        # Never echo headers, URL or raw body: these logs are public.
         raise SnapshotError(f"Databricks request failed with HTTP {exc.code}{_error_reason(exc)}") from None
     except Exception as exc:  # noqa: BLE001 - message must not carry the token
         raise SnapshotError(f"Databricks request failed ({type(exc).__name__})") from None
 
 
+def _warehouse_status(base, token, warehouse_id):
+    """State and health of the warehouse, for the log when it refuses a statement."""
+    try:
+        info = _request(f"{base}/api/2.0/sql/warehouses/{warehouse_id}", token)
+    except SnapshotError as exc:
+        return f"warehouse status unavailable ({exc})"
+    health = info.get("health") or {}
+    reason = health.get("failure_reason") or {}
+    parts = {
+        "state": info.get("state"),
+        "health": health.get("status"),
+        "summary": health.get("summary"),
+        "details": health.get("details"),
+        "reason": str(reason.get("code") or "").replace("_", " "),
+    }
+    return "warehouse " + ", ".join(f"{key}: {_plain_words(value)}" for key, value in parts.items() if value)
+
+
 def run_sql(host, token, warehouse_id, statement, sleep=time.sleep, clock=time.monotonic):
     base = host.rstrip("/")
-    resp = _request(
-        f"{base}/api/2.0/sql/statements",
-        token,
-        {"warehouse_id": warehouse_id, "statement": statement, "wait_timeout": "50s", "on_wait_timeout": "CONTINUE"},
-    )
+    body = {"warehouse_id": warehouse_id, "statement": statement, "wait_timeout": "50s", "on_wait_timeout": "CONTINUE"}
+    try:
+        resp = _request(f"{base}/api/2.0/sql/statements", token, body)
+    except SnapshotError as exc:
+        raise SnapshotError(f"{exc}; {_warehouse_status(base, token, warehouse_id)}") from None
     deadline = clock() + POLL_DEADLINE_SECONDS
     while True:
         state = (resp.get("status") or {}).get("state")

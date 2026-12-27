@@ -623,8 +623,24 @@ class HttpTests(unittest.TestCase):
         err = urllib.error.HTTPError("https://h/api", 400, "Bad Request", {}, io.BytesIO(body))
         with mock.patch.object(mod.urllib.request, "urlopen", side_effect=err):
             with self.assertRaises(mod.SnapshotError) as ctx:
-                mod.run_sql("https://h", self.TOKEN, "wh", "SELECT 1")
+                mod._request("https://h/api", self.TOKEN, {})
         return str(ctx.exception)
+
+    def test_refused_statement_reports_the_warehouse_state(self):
+        refused = mod.SnapshotError("refused")
+        info = {
+            "id": "wh1", "name": "private name", "state": "STOPPED", "creator_name": "a@example.com",
+            "health": {"status": "FAILED", "summary": "Cannot start wh1",
+                       "failure_reason": {"code": "TRIAL_EXPIRED", "parameters": {"k": self.TOKEN}}},
+        }
+        for reply, expected in (
+            (info, "refused; warehouse state: STOPPED, health: FAILED, summary: Cannot start [x], reason: TRIAL EXPIRED"),
+            (mod.SnapshotError("not found"), "refused; warehouse status unavailable (not found)"),
+        ):
+            with mock.patch.object(mod, "_request", side_effect=[refused, reply]):
+                with self.assertRaises(mod.SnapshotError) as ctx:
+                    mod.run_sql("https://h", self.TOKEN, "wh1", "SELECT 1")
+            self.assertEqual(str(ctx.exception), expected)
 
     def test_http_error_gives_a_safe_reason(self):
         def body(code, message):
@@ -636,8 +652,18 @@ class HttpTests(unittest.TestCase):
             self.error_for(body("BAD_REQUEST", limit)),
             f"{base} BAD_REQUEST: the workspace has used its free daily compute limit",
         )
-        # An unknown message, an odd code or a body that is not JSON is never printed.
-        self.assertEqual(self.error_for(body("BAD_REQUEST", self.TOKEN)), f"{base} BAD_REQUEST")
+        # An unknown message is reduced to plain words.
+        unknown = (
+            f"Warehouse 40b128840f3a791f isn't available for a.b@example.com at https://h.example/x?o=12 "
+            f"(token={self.TOKEN}) {self.TOKEN} dev.schema_name, please retry."
+        )
+        self.assertEqual(
+            self.error_for(body("BAD_REQUEST", unknown)),
+            f"{base} BAD_REQUEST: Warehouse [x] isn't available for [x] at [x] [x] [x] [x] please retry.",
+        )
+        self.assertEqual(self.error_for(body("BAD_REQUEST", "word " * 99)).count("word"), 40)
+        # A missing message, an odd code or a body that is not JSON adds nothing.
+        self.assertEqual(self.error_for(body("BAD_REQUEST", "")), f"{base} BAD_REQUEST")
         self.assertEqual(self.error_for(body(self.TOKEN, "")), base)
         self.assertEqual(self.error_for(b"<html>" + self.TOKEN.encode()), base)
 
