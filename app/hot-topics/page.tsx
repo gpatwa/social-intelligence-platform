@@ -36,7 +36,7 @@ export default function HotTopics() {
           <h2 id="list-title">Topics, highest score first</h2>
           <ol className="ds-hot">
             {hotTopics.map((topic) => (
-              <li key={topic.id}>
+              <li key={topic.id} id={topic.id}>
                 <h3>{topic.name}</h3>
                 <p>{topic.summary}</p>
                 <p className="ds-hot-counts">

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 // written as /#id so they also work from the other pages.
 export const siteNavLinks = [
   { href: "/hot-topics", label: "Hot topics" },
-  { href: "/#topics", label: "Topics" },
+  { href: "/#topics", label: "Agent topics" },
   { href: "/#angles", label: "Content ideas" },
   { href: "/#evidence", label: "Latest videos" },
   { href: "/#adoption", label: "GitHub activity" },

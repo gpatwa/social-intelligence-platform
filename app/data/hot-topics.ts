@@ -22,4 +22,14 @@ export type HotTopic = {
 export const hotTopicsPath = "/hot-topics";
 export const hotTopics: HotTopic[] = data.topics;
 export const hotTopicsWeek = formatWeekRange(data.weekStart, data.weekEnd);
+const count = (n: number, one: string, many: string) => (n > 0 ? [`${n} ${n === 1 ? one : many}`] : []);
+
+/** This week's evidence for a topic in one line; sources with nothing are left out. */
+export const hotTopicEvidence = (topic: HotTopic) =>
+  [
+    ...count(topic.hnStories[0], "Hacker News story", "Hacker News stories"),
+    ...count(topic.newRepos[0], "new GitHub repository", "new GitHub repositories"),
+    ...(topic.creators[0] > 0 ? [`${topic.creators[0]} of 14 YouTube channels`] : []),
+  ].join(", ");
+
 export const hotTopicsWeekEnd = data.weekEnd;

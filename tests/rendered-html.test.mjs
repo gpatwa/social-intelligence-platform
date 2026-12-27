@@ -56,24 +56,33 @@ test("server-renders the Social Intelligence landing page", async () => {
     /<title>Social Intelligence: what AI builders are talking about<\/title>/i,
   );
   assert.match(html, /Know what AI builders are talking about before you write/);
-  // First screen: the latest brief's finding, one idea and a way into the brief.
+  // First screen: the top hot topic, the next ones, and a way into the list and the brief.
+  const hot = JSON.parse(await readFile(new URL("../app/data/hot-topics.json", import.meta.url), "utf8")).topics;
+  const first = html.match(/<section class="ds-hero"[\s\S]*?<\/section>/)?.[0] ?? "";
+  for (const topic of hot.slice(0, 6)) assert.ok(textOf(first).includes(topic.name), topic.id);
+  assert.match(textOf(first), new RegExp(`See all ${hot.length} hot topics`));
+  assert.match(first, /href="\/hot-topics#method"/);
+  assert.match(first, /accuracy not measured/);
+  assert.match(first, /href="#brief"/);
+  assert.doesNotMatch(first, /Governance and security|found with our own search terms/);
+  // Then the latest brief's finding, with one idea and a way into it.
   const [latest] = await readBriefs();
-  const hero = html.match(/<section class="ds-hero"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const briefSection = html.match(/<section class="ds-section" id="brief"[\s\S]*?<\/section>/)?.[0] ?? "";
   if (latest) {
-    assert.ok(textOf(hero).includes(await briefLead(latest)), latest.week);
-    assert.ok(hero.includes(`href="/brief/${latest.week}"`), latest.week);
+    assert.ok(textOf(briefSection).includes(await briefLead(latest)), latest.week);
+    assert.ok(briefSection.includes(`href="/brief/${latest.week}"`), latest.week);
     assert.ok(html.includes(`<meta property="og:image" content="https://signals.koraiq.dev/og/brief/${latest.week}.png"`));
   }
-  assert.match(hero, /Content idea (from this brief|for the most covered topic, )/);
-  assert.match(hero, /found with our own search terms/);
-  assert.match(hero, /Read the latest brief/);
-  // The accuracy limit is on the first screen, once, and the method is one click away.
-  assert.match(hero, /right about 55% of the time in our test/);
+  assert.match(briefSection, /Content idea (from this brief|for the most covered topic, )/);
+  assert.match(briefSection, /found with our own search terms/);
+  assert.match(briefSection, /Read the latest brief/);
+  // The accuracy limit is next to the brief's figures, once, and the method is one click away.
+  assert.match(briefSection, /right about 55% of the time in our test/);
   assert.equal(html.match(/<main[\s\S]*<\/main>/)[0].match(/55%/g).length, 1);
-  assert.match(hero, /href="\/how-it-works#data"/);
+  assert.match(briefSection, /href="\/how-it-works#data"/);
   // A way to come back.
-  assert.match(hero, /href="\/brief\/rss\.xml"/);
-  assert.match(html, /Topics in the last 30 days/);
+  assert.match(briefSection, /href="\/brief\/rss\.xml"/);
+  assert.match(html, /Agent topics in the last 30 days/);
   assert.match(html, /\d+ of \d+ YouTube videos \(\d+%\) matched governance and security or reliability/);
   assert.match(html, /\d+ of \d+ videos/);
   assert.match(html, /\d+ of \d+ posts/);
