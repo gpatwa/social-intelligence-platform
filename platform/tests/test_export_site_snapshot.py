@@ -636,8 +636,18 @@ class HttpTests(unittest.TestCase):
             self.error_for(body("BAD_REQUEST", limit)),
             f"{base} BAD_REQUEST: the workspace has used its free daily compute limit",
         )
-        # An unknown message, an odd code or a body that is not JSON is never printed.
-        self.assertEqual(self.error_for(body("BAD_REQUEST", self.TOKEN)), f"{base} BAD_REQUEST")
+        # An unknown message is reduced to plain words.
+        unknown = (
+            f"Warehouse 40b128840f3a791f isn't available for a.b@example.com at https://h.example/x?o=12 "
+            f"(token={self.TOKEN}) {self.TOKEN} dev.schema_name, please retry."
+        )
+        self.assertEqual(
+            self.error_for(body("BAD_REQUEST", unknown)),
+            f"{base} BAD_REQUEST: Warehouse [x] isn't available for [x] at [x] [x] [x] [x] please retry.",
+        )
+        self.assertEqual(self.error_for(body("BAD_REQUEST", "word " * 99)).count("word"), 40)
+        # A missing message, an odd code or a body that is not JSON adds nothing.
+        self.assertEqual(self.error_for(body("BAD_REQUEST", "")), f"{base} BAD_REQUEST")
         self.assertEqual(self.error_for(body(self.TOKEN, "")), base)
         self.assertEqual(self.error_for(b"<html>" + self.TOKEN.encode()), base)
 

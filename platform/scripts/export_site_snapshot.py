@@ -24,6 +24,10 @@ DEFAULT_SCHEMA = "social_intelligence_dev"
 IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 POLL_DEADLINE_SECONDS = 300
 ERROR_CODE = re.compile(r"[A-Z_]{1,60}")
+# Unknown messages are printed as plain words only: letters, at most 20 of them, with
+# ordinary punctuation around. IDs, tokens, addresses, paths and numbers become [x].
+PLAIN_WORD = re.compile(r"[('\"]*[A-Za-z]{1,20}(?:['-][A-Za-z]{1,20})?[)'\".,:;!?]*")
+MAX_ERROR_WORDS = 40
 # Text in a Databricks error message, and what we print instead of it.
 KNOWN_ERRORS = {
     "free daily limit": "the workspace has used its free daily compute limit",
@@ -539,17 +543,18 @@ def _check_ident(value, what):
 
 
 def _error_reason(exc):
-    """The error code, and a fixed phrase for known messages; never the message itself."""
+    """The error code, then a fixed phrase for a known message or its plain words."""
     try:
         body = json.loads(exc.read().decode())
-        code, message = str(body.get("error_code") or ""), str(body.get("message") or "").lower()
+        code, message = str(body.get("error_code") or ""), str(body.get("message") or "")
     except Exception:  # noqa: BLE001 - the reason is optional, the status code is enough
         return ""
     reason = f" {code}" if ERROR_CODE.fullmatch(code) else ""
     for text, meaning in KNOWN_ERRORS.items():
-        if text in message:
+        if text in message.lower():
             return f"{reason}: {meaning}"
-    return reason
+    words = [word if PLAIN_WORD.fullmatch(word) else "[x]" for word in message.split()[:MAX_ERROR_WORDS]]
+    return f"{reason}: {' '.join(words)}" if words else reason
 
 
 def _request(url, token, body=None):
@@ -561,7 +566,7 @@ def _request(url, token, body=None):
         with urllib.request.urlopen(req, timeout=120) as resp:
             return json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
-        # Never echo headers, URL or body: these logs are public.
+        # Never echo headers, URL or raw body: these logs are public.
         raise SnapshotError(f"Databricks request failed with HTTP {exc.code}{_error_reason(exc)}") from None
     except Exception as exc:  # noqa: BLE001 - message must not carry the token
         raise SnapshotError(f"Databricks request failed ({type(exc).__name__})") from None
