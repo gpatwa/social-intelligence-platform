@@ -31,6 +31,7 @@ from .connectors.external_x import ExternalXConfig
 from .connectors.retry import RetryPolicy
 from .connectors.x import XApiClient
 from .connectors.youtube import YouTubeApiClient
+from .github_stars import copies, load_snapshot
 from .hot_topics_x import QUERY, ReadBudget, collect_x, score_x
 
 WEEKS = 4
@@ -402,8 +403,13 @@ def score(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -> dict[
     }
 
 
-def score_github(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Rank topics among new repositories by GitHub signals only."""
+def score_github(
+    data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]], established: Sequence[Mapping[str, Any]] = ()
+) -> dict[str, Any]:
+    """Rank topics among new repositories by GitHub signals only.
+
+    ``established`` is a star snapshot, used to drop copies of bigger projects.
+    """
     if len({topic["id"] for topic in topics}) != len(topics):
         raise HotTopicsError("topic ids must be unique")
     as_of = date.fromisoformat(data["asOf"])
@@ -412,6 +418,8 @@ def score_github(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -
         owner = repo["name"].split("/")[0]
         owners[owner] = owners.get(owner, 0) + 1
     good = [repo for repo in data["github"] if repo_quality(repo, owners) == "ok"]
+    copied = copies(good, established)
+    good = [repo for repo in good if repo["name"] not in copied]
     scale = _repo_scale(good, as_of)
     owned = _assign(topics, {"hn": [], "youtube": []}, good)
 
@@ -468,6 +476,7 @@ def score_github(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -
         "asOf": data["asOf"],
         "weekStart": (as_of - timedelta(days=7)).isoformat(),
         "weekEnd": (as_of - timedelta(days=1)).isoformat(),
+        "copiesDropped": sorted(copied),
         "topics": results,
         "topicsFile": list(topics),
     }
@@ -599,6 +608,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     github = commands.add_parser("score-github")
     github.add_argument("--data", required=True)
     github.add_argument("--topics", required=True)
+    github.add_argument("--stars", help="a star snapshot, to drop copies of bigger projects")
     github.add_argument("--out", required=True)
     x_posts = commands.add_parser("collect-x")
     x_posts.add_argument("--as-of", help="YYYY-MM-DD; the week ends the day before (default: today, UTC)")
@@ -616,7 +626,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             _write(args.out, score(_load(args.data), _load(args.topics)))
             return 0
         if args.command == "score-github":
-            _write(args.out, score_github(_load(args.data), _load(args.topics)))
+            _write(args.out, score_github(
+                _load(args.data), _load(args.topics), load_snapshot(args.stars)["repos"] if args.stars else ()
+            ))
             return 0
         if args.command == "score-x":
             _write(args.out, score_x(_load(args.data), _load(args.topics)))
