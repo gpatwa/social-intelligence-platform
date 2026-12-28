@@ -52,7 +52,8 @@ jobs:
           name: hot-topics-data
           path: ${{ runner.temp }}/hot-topics-data.json
           if-no-files-found: error
-          retention-days: 90
+          # YouTube data may not be kept for more than 30 days without a refresh.
+          retention-days: 28
 
   collect-x:
     if: inputs.x_certificate != ''

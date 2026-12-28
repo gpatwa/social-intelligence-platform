@@ -20,6 +20,7 @@ import math
 import os
 import random
 import re
+import statistics
 import sys
 from typing import Any, Callable, Iterable, Mapping, Sequence
 from urllib.error import HTTPError, URLError
@@ -30,7 +31,7 @@ from .connectors.databricks_files import DatabricksFilesClient
 from .connectors.external_x import ExternalXConfig
 from .connectors.retry import RetryPolicy
 from .connectors.x import XApiClient
-from .connectors.youtube import YouTubeApiClient
+from .connectors.youtube import VIDEO_STATS_RESOURCE, YouTubeApiClient, YouTubeApiError
 from .github_stars import copies, load_snapshot
 from .hot_topics_x import QUERY, ReadBudget, collect_x, score_x
 
@@ -55,6 +56,9 @@ GITHUB_WEIGHTS = {"size": 0.5, "speed": 0.25, "spread": 0.25}
 GITHUB_STAR_SHARE = 0.7  # of size; the rest is forks, which are harder to fake
 GITHUB_MIN_OWNERS = 3
 GITHUB_FULL_SPREAD = 8  # different owners that earn the full spread score
+YOUTUBE_WEIGHTS = {"spread": 0.5, "views": 0.3, "speed": 0.2}
+YOUTUBE_MIN_CHANNELS = 3
+YOUTUBE_FULL_SPREAD = 8  # different channels that earn the full spread score
 
 SPAM_TEXT = re.compile(
     r"adapted from a trending|uncensored|nsfw|18\+|girlfriend|jailbreak|\bcracked?\b|破甲|破限", re.I
@@ -153,9 +157,8 @@ def collect_github(as_of: date, token: str = "", get: Callable[..., Any] = _get_
 def collect_youtube(as_of: date, channels: Sequence[Mapping[str, str]], client: Any) -> list[dict[str, Any]]:
     """Uploads of four minutes or more, from the search quota (100 calls a day).
 
-    ``playlistItems`` and ``videos`` would add view counts, but this project's
-    quota for them is refused with ``quotaExceeded`` on every run, so search is
-    used alone. ``medium`` is 4 to 20 minutes and ``long`` is over 20, which
+    View counts come from ``videos:batchGetStats``, which has its own allowance;
+    ``playlistItems`` and ``videos`` are refused for this project. ``medium`` is 4 to 20 minutes and ``long`` is over 20, which
     leaves out Shorts. Costs two calls per channel, more only past 50 uploads.
     """
     rows = {}
@@ -186,6 +189,16 @@ def collect_youtube(as_of: date, channels: Sequence[Mapping[str, str]], client: 
                 if not page.get("nextPageToken"):
                     break
                 params = {**params, "pageToken": page["nextPageToken"]}
+    ids = sorted(rows)
+    try:
+        for start in range(0, len(ids), 50):
+            params = {"part": "statistics", "id": ",".join(ids[start:start + 50]), "fields": "items(id,statistics)"}
+            for item in client.list(VIDEO_STATS_RESOURCE, params, bucket="core").get("items", []):
+                if item["id"] in rows and "viewCount" in item.get("statistics", {}):
+                    rows[item["id"]]["views"] = int(item["statistics"]["viewCount"])
+    except YouTubeApiError as error:
+        # The main list does not need views, so carry on without them.
+        print(f"youtube views unavailable: {error.reason}", file=sys.stderr)
     return sorted(rows.values(), key=lambda r: r["id"])
 
 
@@ -482,6 +495,90 @@ def score_github(
     }
 
 
+def _view_lift(videos: Sequence[Mapping[str, Any]]) -> dict[str, float]:
+    """Each video's views against its channel's usual, so big channels do not decide the list."""
+    channels: dict[str, list[int]] = {}
+    for video in videos:
+        if "views" in video:
+            channels.setdefault(video["channel"], []).append(video["views"])
+    return {
+        video["id"]: video["views"] / max(1, statistics.median(channels[video["channel"]]))
+        for video in videos
+        if "views" in video
+    }
+
+
+def score_youtube(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Rank topics by how many followed channels cover them, then by views and growth.
+
+    View counts stay out of the result: YouTube limits how long they may be kept.
+    """
+    if len({topic["id"] for topic in topics}) != len(topics):
+        raise HotTopicsError("topic ids must be unique")
+    as_of = date.fromisoformat(data["asOf"])
+    owned = _assign(topics, {"hn": [], "youtube": data["youtube"]}, [])
+    lift = _view_lift(data["youtube"])
+    this_week = [v for v in data["youtube"] if _week_index(date.fromisoformat(v["date"]), as_of) == 0]
+    # Without views for nearly every video a comparison would be unfair, so leave them out.
+    use_views = bool(this_week) and sum(v["id"] in lift for v in this_week) >= 0.9 * len(this_week)
+    weights = dict(YOUTUBE_WEIGHTS) if use_views else {**YOUTUBE_WEIGHTS, "views": 0.0}
+    total = sum(weights.values())
+
+    rows = {}
+    for topic in topics:
+        weeks: list[list[Mapping[str, Any]]] = [[] for _ in range(WEEKS)]
+        for video in owned[topic["id"]]["youtube"]:
+            index = _week_index(date.fromisoformat(video["date"]), as_of)
+            if index is not None:
+                weeks[index].append(video)
+        rows[topic["id"]] = (weeks, [len({video["channel"] for video in week}) for week in weeks])
+    views = _percentiles({
+        key: statistics.median([lift[v["id"]] for v in weeks[0] if v["id"] in lift] or [0.0])
+        for key, (weeks, _) in rows.items()
+    })
+    results = []
+    for topic in topics:
+        weeks, channels = rows[topic["id"]]
+        speed = _speed(channels[0], channels[1:])
+        if channels[0] < YOUTUBE_MIN_CHANNELS:
+            label = "Too little evidence"
+        elif speed >= RISING:
+            label = "Rising"
+        else:
+            label = "Steady" if speed >= 1 else "Cooling"
+        parts = {
+            "spread": min(1.0, channels[0] / YOUTUBE_FULL_SPREAD),
+            "views": views[topic["id"]],
+            "speed": min(max(math.log2(speed), 0), 2) / 2,
+        }
+        results.append({
+            "id": topic["id"],
+            "name": topic["name"],
+            "summary": topic.get("summary", ""),
+            "label": label,
+            "score": round(100 * sum(weights[key] * value for key, value in parts.items()) / total),
+            "channels": channels,
+            "videos": [
+                {key: video[key] for key in ("title", "channel", "date", "url")}
+                for video in sorted(weeks[0], key=lambda v: (-lift.get(v["id"], 0.0), v["id"]))
+            ],
+        })
+    order = {"Cooling": 1, "Too little evidence": 2}
+    results.sort(key=lambda r: (order.get(r["label"], 0), -r["score"], r["id"]))
+    matched = {v["id"] for weeks, _ in rows.values() for v in weeks[0]}
+    return {
+        "status": "draft: not reviewed, not published",
+        "asOf": data["asOf"],
+        "weekStart": (as_of - timedelta(days=7)).isoformat(),
+        "weekEnd": (as_of - timedelta(days=1)).isoformat(),
+        "viewsUsed": use_views,
+        "videosThisWeek": len(this_week),
+        "unmatched": [v["title"] for v in this_week if v["id"] not in matched],
+        "topics": results,
+        "topicsFile": list(topics),
+    }
+
+
 # --- review ------------------------------------------------------------------
 
 REVIEW_PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
@@ -610,6 +707,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     github.add_argument("--topics", required=True)
     github.add_argument("--stars", help="a star snapshot, to drop copies of bigger projects")
     github.add_argument("--out", required=True)
+    youtube = commands.add_parser("score-youtube")
+    youtube.add_argument("--data", required=True)
+    youtube.add_argument("--topics", required=True)
+    youtube.add_argument("--out", required=True)
     x_posts = commands.add_parser("collect-x")
     x_posts.add_argument("--as-of", help="YYYY-MM-DD; the week ends the day before (default: today, UTC)")
     x_posts.add_argument("--out", required=True)
@@ -629,6 +730,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             _write(args.out, score_github(
                 _load(args.data), _load(args.topics), load_snapshot(args.stars)["repos"] if args.stars else ()
             ))
+            return 0
+        if args.command == "score-youtube":
+            _write(args.out, score_youtube(_load(args.data), _load(args.topics)))
             return 0
         if args.command == "score-x":
             _write(args.out, score_x(_load(args.data), _load(args.topics)))

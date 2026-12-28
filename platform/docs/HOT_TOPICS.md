@@ -90,6 +90,24 @@ python -m social_intelligence.github_stars growth --before old.json --after new.
   `Data/` of [EvanLi/Github-Ranking](https://github.com/EvanLi/Github-Ranking) (MIT). They hold only the
   top 100 per language, so many projects are missing. Do not compare a CSV with one of our own files.
 
+## YouTube list
+
+Ranked on the 14 channels alone, with its own topics file (`<asOf>-youtube.json`). It finds topics that
+are only hot on YouTube:
+
+```
+python -m social_intelligence.hot_topics score-youtube --data hot-topics-data.json --topics topics-youtube.json --out youtube.json
+```
+
+- **Spread, 50%:** how many channels covered it this week; eight earn the full score.
+- **Views, 30%:** each video against its own channel's median over four weeks, so big channels do not
+  decide the list. Newer videos have had less time, which affects every topic of the week.
+- **Growth, 20%:** channels this week against the three weeks before.
+
+Fewer than three channels is "Too little evidence". If views are missing for more than 10% of the week's
+videos they are left out and `viewsUsed` is false. View counts are not published or written to the result,
+and the collected file is kept for 28 days, because YouTube limits how long its data may be stored.
+
 ## X list
 
 One relevancy search for each day of the week, 25 posts a day, with a broad AI query
@@ -122,8 +140,8 @@ the list as a rough guide.
 - Repositories with 150 or more stars and no forks, or spam wording, are dropped.
   Doubtful ones are counted for review and do not affect a score. Weekly repository counts
   are scaled to the average week, because spam fills a different share of each top 300.
-- No view counts or paid-placement flags: YouTube refuses this project's detail lookups with
-  `quotaExceeded`. A run uses about 28 of the 100 daily search calls.
+- No paid-placement flags: YouTube refuses this project's detail lookups. A run uses about 28 of the
+  100 daily search calls, and about 5 calls for view counts.
 
 ## Publishing rule
 

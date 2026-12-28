@@ -5,6 +5,7 @@ import re
 import unittest
 
 from social_intelligence import hot_topics as ht
+from social_intelligence.connectors.youtube import YouTubeApiError
 
 AS_OF = date(2026, 12, 25)
 
@@ -155,11 +156,16 @@ class HotTopicsTest(unittest.TestCase):
         with self.assertRaises(ht.HotTopicsError):
             draft([TOPIC, TOPIC])
 
-    def test_youtube_uses_only_the_search_quota_and_leaves_out_shorts(self):
-        calls = []
+    def test_youtube_reads_views_and_leaves_out_shorts(self):
+        calls, stats, refuse = [], [], False
 
         class Client:
             def list(self, resource, params, *, bucket):
+                if resource != "search":
+                    stats.append((resource, bucket, params["id"]))
+                    if refuse:
+                        raise YouTubeApiError(403, "quotaExceeded", "no")
+                    return {"items": [{"id": "v1", "statistics": {"viewCount": "42"}}, {"id": "v2", "statistics": {}}]}
                 calls.append((resource, bucket, params))
                 if params["videoDuration"] == "long":
                     return {"items": []}
@@ -173,6 +179,12 @@ class HotTopicsTest(unittest.TestCase):
         self.assertEqual([p["videoDuration"] for _, _, p in calls], ["medium", "medium", "long"])
         self.assertEqual(calls[0][2]["publishedAfter"], "2026-11-27T00:00:00Z")
         self.assertEqual(calls[0][2]["publishedBefore"], "2026-12-25T00:00:00Z")
+        self.assertEqual(stats, [("videos:batchGetStats", "core", "v1,v2")])
+        self.assertEqual([row.get("views") for row in rows], [42, None])
+        # The main list does not need views, so a refusal must not stop the run.
+        refuse = True
+        rows = ht.collect_youtube(AS_OF, [{"id": "UCabc", "name": "A"}], Client())
+        self.assertEqual([row.get("views") for row in rows], [None, None])
 
     def test_hn_and_github_requests(self):
         urls = []
@@ -191,6 +203,42 @@ class HotTopicsTest(unittest.TestCase):
         channels = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(len({c["id"] for c in channels}), 14)
         self.assertTrue(all(c["id"].startswith("UC") and len(c["id"]) == 24 for c in channels))
+
+
+
+class YouTubeListTest(unittest.TestCase):
+    TOPICS = [{"id": "a", "name": "A", "match": ["alpha"]}, {"id": "b", "name": "B", "match": ["beta"]}]
+
+    @staticmethod
+    def video(i, channel, title, day="2026-12-20", **views):
+        return {"id": f"v{i}", "channel": channel, "title": title, "date": day, "url": f"u{i}", **views}
+
+    def test_channels_count_once_and_three_are_needed(self):
+        videos = [self.video(i, "One", "alpha", views=10) for i in range(9)]
+        videos += [self.video(20 + i, f"C{i}", "beta", views=10) for i in range(3)]
+        result = ht.score_youtube({"asOf": "2026-12-25", "youtube": videos}, self.TOPICS)
+        self.assertEqual([(t["id"], t["label"], t["channels"][0]) for t in result["topics"]],
+                         [("b", "Rising", 3), ("a", "Too little evidence", 1)])
+
+    def test_views_are_compared_with_the_channels_own_usual(self):
+        videos = []
+        for i, channel in enumerate("PQR"):
+            videos.append(self.video(i, channel, "alpha", views=300))
+            videos += [self.video(100 + 10 * i + n, channel, "other", "2026-12-10", views=100) for n in range(3)]
+        for i, channel in enumerate("XYZ"):
+            videos.append(self.video(50 + i, channel, "beta", views=90000))
+            videos += [self.video(200 + 10 * i + n, channel, "other", "2026-12-10", views=100000) for n in range(3)]
+        result = ht.score_youtube({"asOf": "2026-12-25", "youtube": videos}, self.TOPICS)
+        self.assertTrue(result["viewsUsed"])
+        self.assertEqual([t["id"] for t in result["topics"]], ["a", "b"])
+        # Kept out of the draft because YouTube limits how long view counts may be stored.
+        self.assertNotIn("views", result["topics"][0]["videos"][0])
+
+    def test_missing_views_are_left_out_of_the_score(self):
+        videos = [self.video(i, f"C{i}", "alpha") for i in range(8)]
+        result = ht.score_youtube({"asOf": "2026-12-25", "youtube": videos}, self.TOPICS)
+        self.assertFalse(result["viewsUsed"])
+        self.assertEqual(result["topics"][0]["score"], 100)
 
 
 if __name__ == "__main__":
