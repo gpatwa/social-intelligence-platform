@@ -1,9 +1,9 @@
 name: X collector
 
+# Manual only since 28 December 2026: its fixed keywords fed the archived briefs.
+# The weekly X hot list (hot-topics-draft.yml) uses the same 900 monthly reads.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "29 * * * *"
 
 permissions:
   contents: read
@@ -14,7 +14,6 @@ concurrency:
 
 jobs:
   collect:
-    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_X_COLLECTOR == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

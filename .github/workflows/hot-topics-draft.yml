@@ -1,13 +1,21 @@
 name: Hot topics data (draft)
 
 # Collects public data for the weekly hot-topic draft and keeps it as a run
-# artifact. It writes nothing to Databricks, X or the site. Manual only until
-# the owner has judged the draft lists.
+# artifact. It writes nothing to the site. Manual only until the owner has
+# judged the draft lists.
+#
+# X runs only when `x_certificate` is given. Artifacts of a public repository
+# can be downloaded by others and X post text must not be, so the X file is
+# encrypted for that certificate (see platform/docs/HOT_TOPICS.md).
 on:
   workflow_dispatch:
     inputs:
       as_of:
         description: The week ends the day before this date (YYYY-MM-DD, default today UTC)
+        required: false
+        type: string
+      x_certificate:
+        description: Base64 of a PEM certificate to encrypt X posts for; leave empty to skip X
         required: false
         type: string
 
@@ -45,3 +53,48 @@ jobs:
           path: ${{ runner.temp }}/hot-topics-data.json
           if-no-files-found: error
           retention-days: 90
+
+  collect-x:
+    if: inputs.x_certificate != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Shares the X collector's read ledger, so the two must never overlap.
+    concurrency:
+      group: x-collector
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      # Checked first, so a bad certificate cannot waste paid reads.
+      - name: Check the certificate
+        env:
+          X_CERTIFICATE: ${{ inputs.x_certificate }}
+        run: |
+          printf '%s' "${X_CERTIFICATE}" | base64 -d > "${RUNNER_TEMP}/recipient.pem"
+          openssl x509 -in "${RUNNER_TEMP}/recipient.pem" -noout -checkend 0
+      - run: python -m pip install ./platform
+      - name: Collect and encrypt X posts
+        env:
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          DATABRICKS_CATALOG: ${{ vars.DATABRICKS_CATALOG || 'dev' }}
+          DATABRICKS_SCHEMA: ${{ vars.DATABRICKS_SCHEMA || 'social_intelligence_dev' }}
+          SOCIAL_TENANT_ID: ${{ vars.SOCIAL_TENANT_ID || 'demo' }}
+          X_SOURCE_ID: ${{ vars.X_SOURCE_ID || 'x-api-v2' }}
+          AS_OF: ${{ inputs.as_of }}
+        run: |
+          python -m social_intelligence.hot_topics collect-x \
+            ${AS_OF:+--as-of "${AS_OF}"} --out "${RUNNER_TEMP}/x.json"
+          openssl cms -encrypt -binary -aes-256-cbc -outform DER \
+            -in "${RUNNER_TEMP}/x.json" -out "${RUNNER_TEMP}/hot-topics-x.cms" "${RUNNER_TEMP}/recipient.pem"
+          rm "${RUNNER_TEMP}/x.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hot-topics-x
+          path: ${{ runner.temp }}/hot-topics-x.cms
+          if-no-files-found: error
+          retention-days: 1

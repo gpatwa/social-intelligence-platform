@@ -26,8 +26,12 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
+from .connectors.databricks_files import DatabricksFilesClient
+from .connectors.external_x import ExternalXConfig
 from .connectors.retry import RetryPolicy
+from .connectors.x import XApiClient
 from .connectors.youtube import YouTubeApiClient
+from .hot_topics_x import QUERY, ReadBudget, collect_x, score_x
 
 WEEKS = 4
 HN_MIN_POINTS = 20
@@ -553,6 +557,34 @@ def _write(path: str, value: Any) -> None:
         handle.write("\n")
 
 
+def _collect_x(args: argparse.Namespace) -> int:
+    now = datetime.now(timezone.utc)
+    as_of = date.fromisoformat(args.as_of) if args.as_of else now.date()
+    missing = [
+        name for name in ("X_BEARER_TOKEN", "DATABRICKS_HOST", "DATABRICKS_TOKEN") if not os.environ.get(name, "").strip()
+    ]
+    if missing:
+        raise HotTopicsError(f"{', '.join(missing)} must be set")
+    # The same checkpoint file as the X collector, so both share one read budget.
+    config = ExternalXConfig(
+        databricks_host=os.environ["DATABRICKS_HOST"],
+        databricks_token=os.environ["DATABRICKS_TOKEN"],
+        x_bearer_token=os.environ["X_BEARER_TOKEN"],
+        catalog=os.environ.get("DATABRICKS_CATALOG", "dev"),
+        schema=os.environ.get("DATABRICKS_SCHEMA", "social_intelligence_dev"),
+        tenant_id=os.environ.get("SOCIAL_TENANT_ID", "demo"),
+        source_id=os.environ.get("X_SOURCE_ID", "x-api-v2"),
+        search_expression=QUERY,
+    )
+    files = DatabricksFilesClient(host=config.databricks_host, token=config.databricks_token)
+    budget = ReadBudget(files, config.checkpoint_path, now)
+    client = XApiClient(bearer_token=config.x_bearer_token, retry_policy=RetryPolicy(), max_requests_per_run=14)
+    posts = collect_x(as_of, now, client, budget)
+    _write(args.out, {"asOf": as_of.isoformat(), "x": posts})
+    print(json.dumps({"asOf": as_of.isoformat(), "x": len(posts), "readsThisMonth": budget.used_this_month}))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build an unpublished weekly hot-topic draft")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -568,6 +600,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     github.add_argument("--data", required=True)
     github.add_argument("--topics", required=True)
     github.add_argument("--out", required=True)
+    x_posts = commands.add_parser("collect-x")
+    x_posts.add_argument("--as-of", help="YYYY-MM-DD; the week ends the day before (default: today, UTC)")
+    x_posts.add_argument("--out", required=True)
+    x_rank = commands.add_parser("score-x")
+    x_rank.add_argument("--data", required=True)
+    x_rank.add_argument("--topics", required=True)
+    x_rank.add_argument("--out", required=True)
     review = commands.add_parser("review")
     review.add_argument("--draft", required=True)
     review.add_argument("--out", required=True)
@@ -579,6 +618,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "score-github":
             _write(args.out, score_github(_load(args.data), _load(args.topics)))
             return 0
+        if args.command == "score-x":
+            _write(args.out, score_x(_load(args.data), _load(args.topics)))
+            return 0
+        if args.command == "collect-x":
+            return _collect_x(args)
         if args.command == "review":
             page = review_page(_load(args.draft))
             with open(args.out, "w", encoding="utf-8") as handle:
