@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "../site-header";
 import { SiteFooter } from "../site-footer";
+import { formatSnapshotDate } from "../data/evidence-snapshot";
+import { githubStarsAsOf, githubTopics, githubTopicsWeek } from "../data/github-topics";
 import { hotTopics, hotTopicsWeek } from "../data/hot-topics";
+import { GithubBars, TopicMap } from "../topic-charts";
 
 const title = "Hot topics | Social Intelligence";
 const description = `AI topics people discussed on Hacker News, GitHub and YouTube, ${hotTopicsWeek}, with links to the sources.`;
@@ -19,49 +22,27 @@ export default function HotTopics() {
     <>
       <SiteHeader page="hot-topics" />
       <main id="main" tabIndex={-1}>
-        <section className="ds-hero">
-          <p className="ds-source">{hotTopicsWeek}</p>
+        <section className="ds-hero ds-hero-dark">
           <h1>Hot topics in AI</h1>
-          <p className="ds-lede">
-            {hotTopics.length} topics from Hacker News, new GitHub repositories and 14 AI channels on YouTube.
-            The order comes from a score, and a person marked each one hot.
-          </p>
+          <p className="ds-lede">See where each topic is hot. Open one for the sources and an idea to write about.</p>
+          <h2 className="visually-hidden">Topics by source</h2>
+          <TopicMap topics={hotTopics} />
           <p className="ds-source">
-            Topics are matched by keyword in titles and short descriptions. We have not measured how
-            accurate that is. <a href="#method">How the list is made</a>
+            {hotTopicsWeek}. Hacker News stories, new GitHub repositories and channels out of 14 on YouTube. Compare
+            circles within a column, not across. Matched by keyword; accuracy not measured.{" "}
+            <a href="#method">How the list is made</a>
           </p>
         </section>
 
-        <section className="ds-section" aria-labelledby="list-title">
-          <h2 id="list-title">Topics, highest score first</h2>
-          <ol className="ds-hot">
-            {hotTopics.map((topic) => (
-              <li key={topic.id} id={topic.id}>
-                <h3>{topic.name}</h3>
-                <p>{topic.summary}</p>
-                <p className="ds-hot-counts">
-                  <span className="ds-chip">{topic.label}</span>
-                  <span>{`Hacker News stories: ${topic.hnStories[0]} (${topic.hnStories[1]} the week before)`}</span>
-                  <span>{`New GitHub repositories: ${topic.newRepos[0]} (${topic.newRepos[1]} the week before)`}</span>
-                  <span>{`YouTube channels: ${topic.creators[0]} of 14 (${topic.creators[1]} the week before)`}</span>
-                </p>
-                {topic.idea ? (
-                  <p>
-                    <strong>Content idea:</strong> {topic.idea}
-                  </p>
-                ) : null}
-                <ul className="ds-link-list">
-                  {topic.sources.map((source) => (
-                    <li key={source.url}>
-                      <a href={source.url} target="_blank" rel="noopener noreferrer">
-                        {source.label} ↗
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
+        <section className="ds-section" id="github" aria-labelledby="github-title">
+          <h2 id="github-title">Hot on GitHub</h2>
+          <p className="ds-caption">Stars gained by new projects this week, estimated. Open a topic for the projects.</p>
+          <GithubBars topics={githubTopics} />
+          <p className="ds-source">
+            New GitHub repositories with 100 or more stars, {githubTopicsWeek}; star counts from{" "}
+            {formatSnapshotDate(githubStarsAsOf)}. Stars show attention, not use. We have not checked the code.{" "}
+            <a href="/how-it-works#data">How topics are ranked</a>
+          </p>
         </section>
 
         <section className="ds-section" id="method" aria-labelledby="method-title">

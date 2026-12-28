@@ -56,18 +56,23 @@ test("server-renders the Social Intelligence landing page", async () => {
     /<title>Social Intelligence: what AI builders are talking about<\/title>/i,
   );
   assert.match(html, /Know what AI builders are talking about before you write/);
-  // First screen: the top hot topic, the next ones, and a way into the list and the brief.
+  // First screen: a tab for each source, the top three topics, and a way into the full list.
   const hot = JSON.parse(await readFile(new URL("../app/data/hot-topics.json", import.meta.url), "utf8")).topics;
-  const first = html.match(/<section class="ds-hero"[\s\S]*?<\/section>/)?.[0] ?? "";
-  for (const topic of hot.slice(0, 6)) assert.ok(textOf(first).includes(topic.name), topic.id);
+  const first = html.match(/<section class="ds-hero[^"]*"[\s\S]*?<\/section>/)?.[0] ?? "";
+  for (const topic of hot.slice(0, 3)) assert.ok(textOf(first).includes(topic.name), topic.id);
   assert.match(textOf(first), new RegExp(`See all ${hot.length} hot topics`));
   assert.match(first, /href="\/hot-topics#method"/);
   assert.match(first, /accuracy not measured/);
-  assert.match(first, /href="#github"/);
+  assert.ok(!textOf(first).includes(hot[3].name));
+  assert.deepEqual(
+    [...first.matchAll(/role="tab"[^>]*>(?:<i class="tc-dot"><\/i>)?([^<]+)</g)].map((m) => m[1]),
+    ["All", "Hacker News", "GitHub", "YouTube"],
+  );
   assert.ok(html.includes('<meta property="og:image" content="https://signals.koraiq.dev/og/hot-topics.png"'));
-  // Then GitHub's own list, with dates, sources and limits.
+  // GitHub's whole list is on the hot topics page, with dates, sources and limits.
+  const map = await (await render("/hot-topics")).text();
   const github = JSON.parse(await readFile(new URL("../app/data/github-topics.json", import.meta.url), "utf8"));
-  const code = textOf(html.match(/<section class="ds-section" id="github"[\s\S]*?<\/section>/)?.[0] ?? "");
+  const code = textOf(map.match(/<section class="ds-section" id="github"[\s\S]*?<\/section>/)?.[0] ?? "");
   for (const topic of github.topics) {
     assert.ok(code.includes(topic.name), topic.id);
     for (const repo of topic.repos) {
@@ -95,15 +100,17 @@ test("server-renders the hot topics a person marked hot, with dates, sources and
   const html = await response.text();
   const text = textOf(html);
   assert.match(text, /18–24 Dec 2026/);
-  assert.equal(html.match(/<ol class="ds-hot">[\s\S]*?<\/ol>/)[0].match(/<h3>/g).length, topics.length);
+  // Each topic is a row that opens without scripts, with its counts readable as text.
+  for (const topic of topics) assert.ok(html.includes(`<details id="${topic.id}"`), topic.id);
+  assert.match(text, /Hacker News<!-- --> stories|Hacker News stories, 3 the week before/);
   for (const topic of topics) {
     assert.ok(text.includes(topic.name), topic.id);
     for (const source of topic.sources) assert.ok(html.includes(`href="${source.url}"`), source.url);
   }
-  assert.match(text, /We have not measured how accurate that is/);
+  assert.match(text, /accuracy not measured/);
   assert.match(text, /made by Anthropic/);
   const home = await (await render("/")).text();
-  assert.match(home.match(/<section class="ds-hero"[\s\S]*?<\/section>/)[0], /href="\/hot-topics"/);
+  assert.match(home.match(/<section class="ds-hero[^"]*"[\s\S]*?<\/section>/)[0], /href="\/hot-topics"/);
 });
 
 test("server-renders the how-it-works page", async () => {
@@ -274,7 +281,7 @@ test("primary navigation is shared, follows page order and has a menu button", a
     const html = await (await render(path)).text();
     const nav = html.match(/<nav[^>]*id="site-nav-links"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ["/#github", "/#ideas", "/brief", "/how-it-works", "/pilot"], path);
+    assert.deepEqual(hrefs, ["/hot-topics#github", "/#ideas", "/brief", "/how-it-works", "/pilot"], path);
     assert.match(html, /<button[^>]*class="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav-links"/);
     assert.match(html, /href="#main"[^>]*>Skip to main content/);
     assert.match(html, /<main[^>]*id="main"/);
@@ -360,7 +367,7 @@ test("the deploy smoke test looks for text the home page really renders", async 
 
 test("content ideas say how they were made", async () => {
   const html = await (await render()).text();
-  assert.match(html, /Drafted with AI from the two lists above, and not tested/);
+  assert.match(html, /Drafted with AI from this week’s topics, and not tested/);
   assert.doesNotMatch(html, /by hand;/);
 });
 

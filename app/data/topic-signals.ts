@@ -91,7 +91,7 @@ export const topicSignals = {
   topics,
   channels: [
     { name: "YouTube", state: "Collecting", detail: "Keyword and channel discovery, several runs a day." },
-    { name: "X", state: "Collecting", detail: "Capped recent search and curated handles." },
+    { name: "X", state: "Paused", detail: "Hourly collection stopped on 28 December 2026. A weekly hot list is in testing." },
     { name: "GitHub", state: "Collecting", detail: "Daily snapshots and releases for 7 watched repos. An adoption signal, not posts." },
     { name: "Instagram", state: "Not collected", detail: "Out of scope for this pilot: access is gated." },
   ],

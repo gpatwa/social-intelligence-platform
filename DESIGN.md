@@ -40,7 +40,9 @@ One neutral scale, one accent, a separate chart palette. Light theme only for no
 ### Surface and text
 | Token | Hex | Use |
 |---|---|---|
-| `--bg` | `#FFFFFF` | Page background |
+| `--page` | `#EAEFF8` | Page background |
+| `--band` | `#101D42` | Full-width band behind the main chart on `/` and `/hot-topics`; text on it is white or `#C9D4EE` |
+| `--bg` | `#FFFFFF` | Header, cards and charts. Charts always sit on white |
 | `--bg-subtle` | `#F6F7F9` | Table header, code, hover rows, KPI strip |
 | `--border` | `#E2E5EA` | All dividers, card and table borders |
 | `--border-strong` | `#C9CED6` | Input borders, focused-row rule |
@@ -67,10 +69,19 @@ used for decoration, section backgrounds or large headline text.
 
 Status always pairs color with a word ("Healthy", "Stale"); color is never the only signal.
 
-### Chart palette (categorical, colorblind-safe, in this order)
-`#1D4ED8` blue, `#D97706` amber, `#0F766E` teal, `#9333EA` purple, `#DC2626` red,
-`#4B5563` slate. Two-channel comparisons use blue (YouTube) and amber (X) everywhere on
-the site, so a reader learns it once. Sequential scales use tints of blue only.
+### Chart palette
+**One color per source, everywhere on the site**, so a reader learns it once:
+
+| Source | Token | Hex |
+|---|---|---|
+| Hacker News | `--chart-hn` | `#EA7A0C` orange |
+| GitHub | `--chart-github` | `#7C3AED` violet |
+| YouTube | `--chart-youtube` | `#DC2626` red |
+| X (not shown yet) | `--chart-x` | `#0891B2` cyan |
+
+The four stay apart for color-blind readers. Orange is under 3:1 on white, so it always has a printed value
+beside it, and none of the four is used for text. The week before is the same color at 35%. A picked row or
+idea box is the source color at 7%. Blue stays for controls, links and "All".
 
 ## Typography
 
@@ -101,9 +112,10 @@ the site, so a reader learns it once. Sequential scales use tints of blue only.
 - Container: 1160px max, 24px side padding (16px under 640px).
 - Grid: 12 columns, 24px gutter. KPI strips use 4 equal columns (2 on tablet, 1 on mobile).
 - Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64, 96. Sections are 64px apart (48px mobile).
-- Sections are separated by a 1px `--border` rule, not by alternating background bands.
-- Order on the home page: hero with the top hot topic, its content idea, the next five and a button
-  to the list; then hot topics on GitHub, then content ideas from both lists. Old briefs are an archive at `/brief`. Method, pipeline status,
+- Sections are separated by a 1px `--border` rule, not by alternating background bands. The one exception is the navy band behind the main chart.
+- Order on the home page: hero with a tab for each source, the top three topics as a chart and the picked
+  topic beside them; then three content ideas. `/hot-topics` has the bigger picture: every topic against
+  every source, then the whole GitHub list. Old briefs are an archive at `/brief`. Method, pipeline status,
   architecture and roadmap live on `/how-it-works`; weekly numbers live on the brief pages.
 
 ## Elevation and shape
@@ -122,8 +134,16 @@ the comparison period. No icons. Tiles sit in a single bordered strip divided by
 
 ### Bar list (topics, mentions)
 Horizontal bars, label left, value right (tabular), bar fills 0 to max of the visible set.
-Two channels shown as two thin bars per row (blue YouTube, amber X) with a legend once
+Two channels shown as two thin bars per row (red YouTube, cyan X) with a legend once
 above the list. Sorted by value; the sort is stated in the caption.
+
+### Topic charts (`app/topic-charts.tsx`)
+Show, then tell: a chart first, one sentence and one idea after a tap. At most three rows on the home page.
+- **Top three:** tabs by source, one bar per topic with its value at the end. "All" uses circles,
+  because counts from different sources must not share one bar scale.
+- **Topic map:** a row per topic, a column per source. Circle area is the count, compared within a column.
+  An arrow beside the count says more or fewer than the week before. Rows are `<details>`, so they open without scripts.
+- Every value is printed, never only on hover. Color names the source, together with its label.
 
 ### Data table
 Bordered card, `--bg-subtle` header row, 44px rows, 1px row dividers, numbers right-aligned
