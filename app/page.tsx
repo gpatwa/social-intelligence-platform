@@ -6,15 +6,16 @@ import { topicSignals } from "./data/topic-signals";
 import { adoptionAsOf, adoptionCopy, adoptionRows, formatCount, formatGrowth } from "./data/adoption";
 import { angles } from "./data/angles";
 import { approvedIdea } from "./data/brief-ideas";
-import { hotTopicsPath, hotTopicsWeek } from "./data/hot-topics";
+import { hotTopicEvidence, hotTopics, hotTopicsPath, hotTopicsWeek } from "./data/hot-topics";
 import { briefCard, briefImage, briefPath, briefTitle, briefs, formatWeekRange, rssPath } from "./data/briefs";
 
+const topHot = hotTopics[0];
 const latest = briefs[0];
 const card = latest ? briefCard(latest) : null;
 
 const title = "Social Intelligence: what AI builders are talking about";
 const description =
-  "A weekly read on the topics AI builders cover on YouTube and X, with content ideas and links to the sources. For marketers at AI and developer-tool companies.";
+  "Hot AI topics from Hacker News, GitHub and YouTube, with content ideas and links to the sources. For marketers at AI and developer-tool companies.";
 const images = latest ? [briefImage(latest)] : ["/og.png"];
 
 export const metadata: Metadata = {
@@ -54,17 +55,55 @@ export default function Home() {
             For marketers at AI and developer-tool companies. Each week: the
             top topics, an idea to write about, and the source posts to check.
           </p>
-          <p className="ds-source">
-            Also see <a href={hotTopicsPath}>hot topics in AI, {hotTopicsWeek}</a>, from Hacker News, GitHub and YouTube.
-          </p>
+          <div className="ds-lead">
+            <div>
+              <p className="ds-source">Top hot topic in AI, {hotTopicsWeek}</p>
+              <h2>{topHot.name}</h2>
+              <p className="ds-lead-why">{topHot.summary}</p>
+              <p className="ds-source">{hotTopicEvidence(topHot)}</p>
+              {topHot.idea ? (
+                <div className="ds-idea">
+                  <h3>Content idea</h3>
+                  <p>{topHot.idea}</p>
+                </div>
+              ) : null}
+              <div className="ds-actions">
+                <a className="ds-btn ds-btn-primary" href={hotTopicsPath}>
+                  See all {hotTopics.length} hot topics
+                </a>
+                <a className="ds-btn ds-btn-secondary" href="#brief">
+                  Weekly brief on AI agents
+                </a>
+              </div>
+            </div>
+            <div>
+              <h3>Next on the list</h3>
+              <ol className="ds-lead-list" start={2}>
+                {hotTopics.slice(1, 6).map((topic) => (
+                  <li key={topic.id}>
+                    <a href={`${hotTopicsPath}#${topic.id}`}>{topic.name}</a>
+                    <span>{hotTopicEvidence(topic)}</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="ds-source">
+                Source: Hacker News, new GitHub repositories and 14 YouTube channels, {hotTopicsWeek}. Ordered
+                by score, matched by keyword; accuracy not measured.{" "}
+                <a href={`${hotTopicsPath}#method`}>How the list is made</a>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section className="ds-section" id="brief" aria-labelledby="brief-title">
           <div className="ds-lead">
             <div>
               <p className="ds-source">
                 {latest
-                  ? `Latest brief, ${formatWeekRange(latest.weekStart, latest.weekEnd)}`
+                  ? `Weekly brief on AI agents, ${formatWeekRange(latest.weekStart, latest.weekEnd)}`
                   : `30 days to ${formatSnapshotDate(topicSignals.asOf)}`}
               </p>
-              <h2>
+              <h2 id="brief-title">
                 {latest
                   ? briefTitle(latest)
                   : `${byYoutube[0].name}: ${byYoutube[0].youtubePosts} of ${topicSignals.youtubeTotal} YouTube videos`}
@@ -84,7 +123,7 @@ export default function Home() {
                 )}
               </div>
               <div className="ds-actions">
-                <a className="ds-btn ds-btn-primary" href={latest ? briefPath(latest.week) : "/brief"}>
+                <a className="ds-btn ds-btn-secondary" href={latest ? briefPath(latest.week) : "/brief"}>
                   Read the latest brief
                 </a>
                 <a className="ds-btn ds-btn-secondary" href="#angles">
@@ -121,9 +160,9 @@ export default function Home() {
         </section>
 
         <section className="ds-section" id="topics" aria-labelledby="topics-title">
-          <h2 id="topics-title">Topics in the last 30 days</h2>
+          <h2 id="topics-title">Agent topics in the last 30 days</h2>
           <p className="ds-caption">
-            {topicSignals.startHere} Sorted by YouTube videos.
+            A fixed list of topics we search for, separate from the hot topics above. {topicSignals.startHere} Sorted by YouTube videos.
           </p>
 
           <ul className="ds-legend" aria-label="Legend">
@@ -185,7 +224,7 @@ export default function Home() {
         </section>
 
         <section className="ds-section" id="angles" aria-labelledby="angles-title">
-          <h2 id="angles-title">Content ideas by topic</h2>
+          <h2 id="angles-title">Content ideas by agent topic</h2>
           <p className="ds-caption">
             Most covered topic first. Standing ideas drafted with AI; they are not
             based on this week&apos;s posts and are not tested.

@@ -350,6 +350,38 @@ sup {
   background: var(--accent);
 }
 
+.ds-section > .ds-lead {
+  margin-top: 0;
+}
+
+.ds-lead-list {
+  list-style: decimal;
+  margin: 8px 0 16px;
+  padding: 0 0 0 24px;
+}
+
+.ds-lead-list li {
+  font-variant-numeric: tabular-nums;
+  padding: 8px 0;
+}
+
+.ds-lead-list a {
+  color: var(--accent);
+  display: block;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ds-lead-list a:hover {
+  text-decoration: underline;
+}
+
+.ds-lead-list span {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
 .ds-actions {
   display: flex;
   flex-wrap: wrap;
