@@ -58,7 +58,7 @@ test("server-renders the Social Intelligence landing page", async () => {
   assert.match(html, /Know what AI builders are talking about before you write/);
   // First screen: a tab for each source, the top three topics, and a way into the full list.
   const hot = JSON.parse(await readFile(new URL("../app/data/hot-topics.json", import.meta.url), "utf8")).topics;
-  const first = html.match(/<section class="ds-hero"[\s\S]*?<\/section>/)?.[0] ?? "";
+  const first = html.match(/<section class="ds-hero[^"]*"[\s\S]*?<\/section>/)?.[0] ?? "";
   for (const topic of hot.slice(0, 3)) assert.ok(textOf(first).includes(topic.name), topic.id);
   assert.match(textOf(first), new RegExp(`See all ${hot.length} hot topics`));
   assert.match(first, /href="\/hot-topics#method"/);
@@ -110,7 +110,7 @@ test("server-renders the hot topics a person marked hot, with dates, sources and
   assert.match(text, /accuracy not measured/);
   assert.match(text, /made by Anthropic/);
   const home = await (await render("/")).text();
-  assert.match(home.match(/<section class="ds-hero"[\s\S]*?<\/section>/)[0], /href="\/hot-topics"/);
+  assert.match(home.match(/<section class="ds-hero[^"]*"[\s\S]*?<\/section>/)[0], /href="\/hot-topics"/);
 });
 
 test("server-renders the how-it-works page", async () => {

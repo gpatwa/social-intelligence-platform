@@ -22,7 +22,7 @@ export default function HotTopics() {
     <>
       <SiteHeader page="hot-topics" />
       <main id="main" tabIndex={-1}>
-        <section className="ds-hero">
+        <section className="ds-hero ds-hero-dark">
           <h1>Hot topics in AI</h1>
           <p className="ds-lede">See where each topic is hot. Open one for the sources and an idea to write about.</p>
           <h2 className="visually-hidden">Topics by source</h2>

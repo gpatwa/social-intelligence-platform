@@ -40,7 +40,9 @@ One neutral scale, one accent, a separate chart palette. Light theme only for no
 ### Surface and text
 | Token | Hex | Use |
 |---|---|---|
-| `--bg` | `#FFFFFF` | Page background |
+| `--page` | `#EAEFF8` | Page background |
+| `--band` | `#101D42` | Full-width band behind the main chart on `/` and `/hot-topics`; text on it is white or `#C9D4EE` |
+| `--bg` | `#FFFFFF` | Header, cards and charts. Charts always sit on white |
 | `--bg-subtle` | `#F6F7F9` | Table header, code, hover rows, KPI strip |
 | `--border` | `#E2E5EA` | All dividers, card and table borders |
 | `--border-strong` | `#C9CED6` | Input borders, focused-row rule |
@@ -110,7 +112,7 @@ idea box is the source color at 7%. Blue stays for controls, links and "All".
 - Container: 1160px max, 24px side padding (16px under 640px).
 - Grid: 12 columns, 24px gutter. KPI strips use 4 equal columns (2 on tablet, 1 on mobile).
 - Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64, 96. Sections are 64px apart (48px mobile).
-- Sections are separated by a 1px `--border` rule, not by alternating background bands.
+- Sections are separated by a 1px `--border` rule, not by alternating background bands. The one exception is the navy band behind the main chart.
 - Order on the home page: hero with a tab for each source, the top three topics as a chart and the picked
   topic beside them; then three content ideas. `/hot-topics` has the bigger picture: every topic against
   every source, then the whole GitHub list. Old briefs are an archive at `/brief`. Method, pipeline status,

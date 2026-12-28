@@ -26,7 +26,7 @@ export default function Home() {
     <>
       <SiteHeader page="home" />
       <main id="main" tabIndex={-1}>
-        <section className="ds-hero" id="top">
+        <section className="ds-hero ds-hero-dark" id="top">
           <h1>Know what AI builders are talking about before you write</h1>
           <p className="ds-lede">What is hot in AI this week. Pick a source, then a topic.</p>
           <TopTopics hot={hotTopics} github={githubTopics} />

@@ -4,6 +4,8 @@
 :root {
   --bg: #ffffff;
   --bg-subtle: #f6f7f9;
+  --page: #eaeff8;
+  --band: #101d42;
   --border: #e2e5ea;
   --border-strong: #c9ced6;
   --text: #14181f;
@@ -30,7 +32,7 @@ html {
 }
 
 body {
-  background: var(--bg);
+  background: var(--page);
   color: var(--text);
   font-family: var(--font-sans), Arial, sans-serif;
   line-height: 1.6;
@@ -547,6 +549,7 @@ sup {
 }
 
 .ds-table-scroll {
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;
   overflow-x: auto;
@@ -656,6 +659,7 @@ sup {
 
 /* Status strip */
 .ds-status-strip {
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;
   display: flex;
@@ -798,6 +802,7 @@ sup {
 }
 
 .ds-card {
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 16px 24px;
@@ -816,6 +821,7 @@ sup {
 
 /* Pilot tools */
 .ds-workbench {
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;
   display: grid;
@@ -1484,6 +1490,7 @@ button.ds-btn {
 }
 
 .ds-angles li {
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 16px;
@@ -1620,6 +1627,9 @@ button.ds-btn {
 }
 
 .tc-top {
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 6px;
   margin-top: 24px;
@@ -1931,6 +1941,9 @@ button.ds-btn {
 }
 
 .tc-map {
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 6px;
   margin-top: 24px;
@@ -2109,4 +2122,24 @@ button.ds-btn {
   .tc-track i {
     transition: none;
   }
+}
+
+/* Page color: a soft blue-gray page, white cards, and a navy band behind the main chart */
+.ds-hero-dark {
+  background: var(--band);
+  box-shadow: 0 0 0 100vmax var(--band);
+  clip-path: inset(0 -100vmax);
+  color: #fff;
+  padding-bottom: 48px;
+  padding-top: 48px;
+}
+
+.ds-hero-dark > .ds-lede,
+.ds-hero-dark > .ds-source,
+.ds-hero-dark > .ds-source a {
+  color: #c9d4ee;
+}
+
+.ds-hero-dark + .ds-section {
+  border-top: 0;
 }
