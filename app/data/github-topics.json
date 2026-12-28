@@ -4,38 +4,6 @@
   "starsAsOf": "2026-12-25",
   "topics": [
     {
-      "id": "coding-agent-apps",
-      "name": "Apps for running coding agents",
-      "summary": "Desktop and phone apps for running Claude Code, Codex and other agents side by side.",
-      "label": "Rising",
-      "newRepos": [
-        5,
-        0
-      ],
-      "weekStars": 4405,
-      "idea": "Show how your team runs several coding agents at once, and where it goes wrong.",
-      "repos": [
-        {
-          "name": "yetone/alma",
-          "about": "Desktop and phone app for coding agents",
-          "stars": 2078,
-          "url": "https://github.com/yetone/alma"
-        },
-        {
-          "name": "xingrui7878-crypto/LokoSpace-AI-Desktop",
-          "about": "Desktop workspace for several agents",
-          "stars": 1065,
-          "url": "https://github.com/xingrui7878-crypto/LokoSpace-AI-Desktop"
-        },
-        {
-          "name": "ComposioHQ/botstack",
-          "about": "Deploys always-on AI bots with one command",
-          "stars": 265,
-          "url": "https://github.com/ComposioHQ/botstack"
-        }
-      ]
-    },
-    {
       "id": "ai-3d",
       "name": "3D and animation made with AI agents",
       "summary": "Engines, skills and tools that let an agent build 3D scenes and characters.",
@@ -128,6 +96,38 @@
           "about": "Voice assistant that uses Windows apps",
           "stars": 329,
           "url": "https://github.com/OnlyTerp/TerpPilot"
+        }
+      ]
+    },
+    {
+      "id": "coding-agent-apps",
+      "name": "Apps for running coding agents",
+      "summary": "Desktop and phone apps for running Claude Code, Codex and other agents side by side.",
+      "label": "Rising",
+      "newRepos": [
+        3,
+        0
+      ],
+      "weekStars": 3408,
+      "idea": "Show how your team runs several coding agents at once, and where it goes wrong.",
+      "repos": [
+        {
+          "name": "yetone/alma",
+          "about": "Desktop and phone app for coding agents",
+          "stars": 2078,
+          "url": "https://github.com/yetone/alma"
+        },
+        {
+          "name": "xingrui7878-crypto/LokoSpace-AI-Desktop",
+          "about": "Desktop workspace for several agents",
+          "stars": 1065,
+          "url": "https://github.com/xingrui7878-crypto/LokoSpace-AI-Desktop"
+        },
+        {
+          "name": "ComposioHQ/botstack",
+          "about": "Deploys always-on AI bots with one command",
+          "stars": 265,
+          "url": "https://github.com/ComposioHQ/botstack"
         }
       ]
     },
