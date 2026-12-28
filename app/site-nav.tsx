@@ -5,11 +5,9 @@ import { useEffect, useState } from "react";
 // Home section links follow the order of the sections on the home page. They are
 // written as /#id so they also work from the other pages.
 export const siteNavLinks = [
-  { href: "/hot-topics", label: "Hot topics" },
-  { href: "/#topics", label: "Agent topics" },
-  { href: "/#angles", label: "Content ideas" },
-  { href: "/#evidence", label: "Latest videos" },
-  { href: "/#adoption", label: "GitHub activity" },
+  { href: "/#github", label: "Hot on GitHub" },
+  { href: "/#ideas", label: "Content ideas" },
+  { href: "/brief", label: "Past briefs" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/pilot", label: "Pilot tools" },
 ] as const;

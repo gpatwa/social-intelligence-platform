@@ -54,6 +54,24 @@ The weights and thresholds are starting guesses, set on one week of data.
 Repository descriptions often list every tool they support, so a broad topic can set
 narrower `repoMatch` patterns.
 
+## GitHub list
+
+The home page has a second list, ranked on GitHub alone. It uses the same collected data and its own
+topics file, `config/hot_topics/weeks/<asOf>-github.json`:
+
+```
+python -m social_intelligence.hot_topics score-github --data hot-topics-data.json --topics topics-github.json --out github.json
+```
+
+- **Size, 50%:** estimated stars gained (70%) and forks (30%), ranked among the topics.
+- **Speed, 25%:** new projects this week against the three weeks before.
+- **Spread, 25%:** different owners with a new project this week; eight earn the full score.
+
+Fewer than three owners is "Too little evidence". Only Rising and Steady topics are published, after the
+owner approves them, in `app/data/github-topics.json`. Leave out offensive security tools, and link only
+repositories with at least 2 forks per 100 stars. Established repositories need saved daily star
+counts, so this list covers new ones only.
+
 ## Limits
 
 - Titles and repository descriptions only; no video or article is read.

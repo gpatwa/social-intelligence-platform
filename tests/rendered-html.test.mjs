@@ -63,35 +63,25 @@ test("server-renders the Social Intelligence landing page", async () => {
   assert.match(textOf(first), new RegExp(`See all ${hot.length} hot topics`));
   assert.match(first, /href="\/hot-topics#method"/);
   assert.match(first, /accuracy not measured/);
-  assert.match(first, /href="#brief"/);
-  assert.doesNotMatch(first, /Governance and security|found with our own search terms/);
-  // Then the latest brief's finding, with one idea and a way into it.
-  const [latest] = await readBriefs();
-  const briefSection = html.match(/<section class="ds-section" id="brief"[\s\S]*?<\/section>/)?.[0] ?? "";
-  if (latest) {
-    assert.ok(textOf(briefSection).includes(await briefLead(latest)), latest.week);
-    assert.ok(briefSection.includes(`href="/brief/${latest.week}"`), latest.week);
-    assert.ok(html.includes(`<meta property="og:image" content="https://signals.koraiq.dev/og/brief/${latest.week}.png"`));
+  assert.match(first, /href="#github"/);
+  assert.ok(html.includes('<meta property="og:image" content="https://signals.koraiq.dev/og/hot-topics.png"'));
+  // Then GitHub's own list, with dates, sources and limits.
+  const github = JSON.parse(await readFile(new URL("../app/data/github-topics.json", import.meta.url), "utf8"));
+  const code = textOf(html.match(/<section class="ds-section" id="github"[\s\S]*?<\/section>/)?.[0] ?? "");
+  for (const topic of github.topics) {
+    assert.ok(code.includes(topic.name), topic.id);
+    for (const repo of topic.repos) {
+      assert.match(repo.url, /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/);
+      assert.ok(code.includes(`href="${repo.url}"`), repo.url);
+    }
   }
-  assert.match(briefSection, /Content idea (from this brief|for the most covered topic, )/);
-  assert.match(briefSection, /found with our own search terms/);
-  assert.match(briefSection, /Read the latest brief/);
-  // The accuracy limit is next to the brief's figures, once, and the method is one click away.
-  assert.match(briefSection, /right about 55% of the time in our test/);
-  assert.equal(html.match(/<main[\s\S]*<\/main>/)[0].match(/55%/g).length, 1);
-  assert.match(briefSection, /href="\/how-it-works#data"/);
-  // A way to come back.
-  assert.match(briefSection, /href="\/brief\/rss\.xml"/);
-  assert.match(html, /Agent topics in the last 30 days/);
-  assert.match(html, /\d+ of \d+ YouTube videos \(\d+%\) matched governance and security or reliability/);
-  assert.match(html, /\d+ of \d+ videos/);
-  assert.match(html, /\d+ of \d+ posts/);
-  assert.match(html, /Latest videos/);
-  assert.match(html, /not checked by hand/);
-  assert.match(html, /href="https:\/\/(x\.com|www\.youtube\.com)\//);
-  assert.match(html, /GitHub activity for agent tools/);
-  assert.match(html, /href="https:\/\/github\.com\/[\w.-]+\/[\w.-]+"/);
-  assert.match(html, /Ordered by stars/);
+  assert.match(code, /18–24 Dec 2026/);
+  assert.match(code, /We have not checked the code/);
+  // The fixed topics and the weekly brief are gone from the home page.
+  assert.doesNotMatch(
+    html.match(/<main[\s\S]*<\/main>/)[0],
+    /Governance and security|Reliability in production|Build vs buy|right about 55%|Latest videos|latest brief/i,
+  );
   // Internal workings live on /how-it-works, not here.
   assert.doesNotMatch(html, /Databricks|silver_|gold_|quality gate|Pipeline status/);
   assert.match(html, /href="\/how-it-works"/);
@@ -284,11 +274,11 @@ test("primary navigation is shared, follows page order and has a menu button", a
     const html = await (await render(path)).text();
     const nav = html.match(/<nav[^>]*id="site-nav-links"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const hrefs = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(hrefs, ["/hot-topics", "/#topics", "/#angles", "/#evidence", "/#adoption", "/how-it-works", "/pilot"], path);
+    assert.deepEqual(hrefs, ["/#github", "/#ideas", "/brief", "/how-it-works", "/pilot"], path);
     assert.match(html, /<button[^>]*class="nav-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav-links"/);
     assert.match(html, /href="#main"[^>]*>Skip to main content/);
     assert.match(html, /<main[^>]*id="main"/);
-    assert.match(html, /<a[^>]*nav-cta[^>]*>Weekly brief</);
+    assert.match(html, /<a[^>]*nav-cta[^>]*>Hot topics</);
     assert.match(html, /View the source/);
     if (path === "/") {
       // Every section target exists on the home page, in the same order.
@@ -299,8 +289,8 @@ test("primary navigation is shared, follows page order and has a menu button", a
         last = at;
       }
     } else {
-      // /brief is marked on the header button, other pages on their nav link.
-      const scope = path === "/brief" ? html : nav;
+      // /hot-topics is marked on the header button, other pages on their nav link.
+      const scope = path === "/hot-topics" ? html : nav;
       assert.match(scope, new RegExp(`<a(?=[^>]*href="${path}")(?=[^>]*aria-current="page")`));
     }
   }
@@ -370,7 +360,7 @@ test("the deploy smoke test looks for text the home page really renders", async 
 
 test("content ideas say how they were made", async () => {
   const html = await (await render()).text();
-  assert.match(html, /Standing ideas drafted with AI/);
+  assert.match(html, /Drafted with AI from the two lists above, and not tested/);
   assert.doesNotMatch(html, /by hand;/);
 });
 
@@ -397,7 +387,9 @@ test("a brief shows its content idea only after a person approved it", async () 
 // Weekly briefs. Expectations come from the snapshot, so they survive each export.
 async function readBriefs() {
   const url = new URL("../app/data/site-snapshot.json", import.meta.url);
-  return JSON.parse(await readFile(url, "utf8")).briefs ?? [];
+  // Briefs ended with the week of 14 December 2026; later weeks in the data are not published.
+  const { briefs = [] } = JSON.parse(await readFile(url, "utf8"));
+  return briefs.filter((brief) => brief.weekStart <= "2026-12-14");
 }
 
 // The approved idea's hook leads a brief when it has one, else the counted headline.
@@ -416,7 +408,7 @@ test("the brief index links to every brief and the feed", async () => {
   const response = await render("/brief");
   assert.equal(response.status, 200);
   const html = textOf(await response.text());
-  assert.match(html, /<h1>Weekly brief<\/h1>/);
+  assert.match(html, /<h1>Past briefs<\/h1>/);
   assert.match(html, /href="\/brief\/rss\.xml"/);
   assert.match(html, /<link rel="canonical" href="https:\/\/signals\.koraiq\.dev\/brief"/);
   assert.match(html, /<link(?=[^>]*rel="alternate")(?=[^>]*type="application\/rss\+xml")/);
@@ -424,7 +416,8 @@ test("the brief index links to every brief and the feed", async () => {
     assert.ok(html.includes(`href="/brief/${brief.week}"`), brief.week);
     assert.ok(html.includes(await briefLead(brief)), brief.week);
   }
-  if (briefs.length === 0) assert.match(html, /The first brief appears after a full week of collection\./);
+  assert.match(html, /We stopped them after 20 December 2026/);
+  assert.ok(briefs.every((brief) => brief.weekStart <= "2026-12-14"));
 });
 
 test("each brief page has its headline, topics table and neighbour links", async () => {

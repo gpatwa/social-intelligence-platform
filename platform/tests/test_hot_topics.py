@@ -51,6 +51,27 @@ class HotTopicsTest(unittest.TestCase):
         self.assertEqual(result["counts"]["channels"][0], 1)
         self.assertEqual(result["label"], "Too little evidence")
 
+    def test_github_list_ranks_on_github_signals_only(self):
+        def score(github, topics=(TOPIC,)):
+            data = {"asOf": AS_OF.isoformat(), "hn": [], "github": github, "youtube": []}
+            return ht.score_github(data, topics)["topics"]
+
+        rising = score([repo("a/x"), repo("b/x"), repo("c/x")])[0]
+        self.assertEqual((rising["label"], rising["owners"], rising["newRepos"]), ("Rising", 3, [3, 0, 0, 0]))
+        # Two owners are not a topic, and one owner's repositories count as one voice.
+        self.assertEqual(score([repo("a/x"), repo("b/x"), repo("b/y")])[0]["label"], "Too little evidence")
+        # Spam never counts.
+        self.assertEqual(score([repo("a/x"), repo("b/x"), repo("c/x", forks=0)])[0]["owners"], 2)
+        # A topic that had more new projects before is cooling, and is listed after a rising one.
+        other = {"id": "mcp", "name": "MCP", "match": ["mcp"]}
+        github = [repo(f"{o}/s") for o in "abcd"]
+        github += [repo(f"{o}/m", description="mcp", stars=9000) for o in "efg"]
+        for week, day in enumerate(("2026-12-12", "2026-12-05", "2026-11-28")):
+            github += [repo(f"{o}{week}/m", day, description="mcp") for o in "hijkl"]
+            github += [repo(f"{o}{week}/z", day, description="other") for o in "qr"]
+        ranked = score(github, (other, TOPIC))
+        self.assertEqual([(t["id"], t["label"]) for t in ranked], [("sky", "Rising"), ("mcp", "Cooling")])
+
     def test_cooling_when_every_source_slows(self):
         hn = [story(i, "Skydive", "2026-12-15") for i in range(12)]
         hn += [story(90, "Skydive", "2026-12-20"), story(91, "Skydive", "2026-12-21")]

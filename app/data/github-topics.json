@@ -1,0 +1,166 @@
+{
+  "weekStart": "2026-12-18",
+  "weekEnd": "2026-12-24",
+  "starsAsOf": "2026-12-25",
+  "topics": [
+    {
+      "id": "coding-agent-apps",
+      "name": "Apps for running coding agents",
+      "summary": "Desktop and phone apps for running Claude Code, Codex and other agents side by side.",
+      "label": "Rising",
+      "newRepos": [
+        5,
+        0
+      ],
+      "weekStars": 4405,
+      "idea": "Show how your team runs several coding agents at once, and where it goes wrong.",
+      "repos": [
+        {
+          "name": "yetone/alma",
+          "about": "Desktop and phone app for coding agents",
+          "stars": 2078,
+          "url": "https://github.com/yetone/alma"
+        },
+        {
+          "name": "xingrui7878-crypto/LokoSpace-AI-Desktop",
+          "about": "Desktop workspace for several agents",
+          "stars": 1065,
+          "url": "https://github.com/xingrui7878-crypto/LokoSpace-AI-Desktop"
+        },
+        {
+          "name": "ComposioHQ/botstack",
+          "about": "Deploys always-on AI bots with one command",
+          "stars": 265,
+          "url": "https://github.com/ComposioHQ/botstack"
+        }
+      ]
+    },
+    {
+      "id": "ai-3d",
+      "name": "3D and animation made with AI agents",
+      "summary": "Engines, skills and tools that let an agent build 3D scenes and characters.",
+      "label": "Steady",
+      "newRepos": [
+        6,
+        9
+      ],
+      "weekStars": 15180,
+      "idea": "Build one product scene with an AI agent and publish the prompt with the result.",
+      "repos": [
+        {
+          "name": "Bndrwe/bob",
+          "about": "3D modeling and rendering engine for agents",
+          "stars": 3886,
+          "url": "https://github.com/Bndrwe/bob"
+        },
+        {
+          "name": "Return7-T/hd2d-world-builder",
+          "about": "Turns one sentence into a walkable map",
+          "stars": 387,
+          "url": "https://github.com/Return7-T/hd2d-world-builder"
+        },
+        {
+          "name": "Zambrini/squirrel-view-opus-5-6",
+          "about": "A 30-second film made with Claude Opus 5.6",
+          "stars": 323,
+          "url": "https://github.com/Zambrini/squirrel-view-opus-5-6"
+        }
+      ]
+    },
+    {
+      "id": "local-inference",
+      "name": "Running AI models on your own hardware",
+      "summary": "Fast engines for running open models on a Mac, one graphics card or a phone.",
+      "label": "Rising",
+      "newRepos": [
+        4,
+        2
+      ],
+      "weekStars": 6238,
+      "idea": "Compare the cost of one task on a paid model and on your own computer.",
+      "repos": [
+        {
+          "name": "erfanzar/inferrax",
+          "about": "Model server for Apple computers",
+          "stars": 705,
+          "url": "https://github.com/erfanzar/inferrax"
+        },
+        {
+          "name": "V3sr/chonk.cpp",
+          "about": "Runs very large models on one graphics card",
+          "stars": 354,
+          "url": "https://github.com/V3sr/chonk.cpp"
+        },
+        {
+          "name": "ZackO2o/WenFeng",
+          "about": "Rust engine for recent Nvidia cards",
+          "stars": 258,
+          "url": "https://github.com/ZackO2o/WenFeng"
+        }
+      ]
+    },
+    {
+      "id": "computer-use",
+      "name": "Agents that operate your computer or phone",
+      "summary": "Tools that let an agent see the screen, click and type.",
+      "label": "Rising",
+      "newRepos": [
+        4,
+        2
+      ],
+      "weekStars": 4564,
+      "idea": "Give an agent one routine computer task and record where it needs help.",
+      "repos": [
+        {
+          "name": "PycKamil/skyfall",
+          "about": "Agent that works a Mac locally",
+          "stars": 2708,
+          "url": "https://github.com/PycKamil/skyfall"
+        },
+        {
+          "name": "Pranjal2041/FlashCUA",
+          "about": "Computer use with open models",
+          "stars": 332,
+          "url": "https://github.com/Pranjal2041/FlashCUA"
+        },
+        {
+          "name": "OnlyTerp/TerpPilot",
+          "about": "Voice assistant that uses Windows apps",
+          "stars": 329,
+          "url": "https://github.com/OnlyTerp/TerpPilot"
+        }
+      ]
+    },
+    {
+      "id": "ai-voice",
+      "name": "AI voice and dictation",
+      "summary": "Dictation, voice cloning and talking characters.",
+      "label": "Rising",
+      "newRepos": [
+        3,
+        0
+      ],
+      "weekStars": 940,
+      "repos": [
+        {
+          "name": "nishant-Tiwari24/notype",
+          "about": "Free private dictation for Mac",
+          "stars": 350,
+          "url": "https://github.com/nishant-Tiwari24/notype"
+        },
+        {
+          "name": "nyosegawa/muse-talk",
+          "about": "Talk with a character you create",
+          "stars": 320,
+          "url": "https://github.com/nyosegawa/muse-talk"
+        },
+        {
+          "name": "Hajimi0721owo/HachiMic",
+          "about": "Local voice cloning and dubbing",
+          "stars": 270,
+          "url": "https://github.com/Hajimi0721owo/HachiMic"
+        }
+      ]
+    }
+  ]
+}

@@ -73,7 +73,9 @@ export default async function BriefPage({ params }: Props) {
       <SiteHeader page="brief" />
       <main id="main" tabIndex={-1}>
         <section className="ds-hero">
-          <p className="ds-source">Weekly brief, {range}</p>
+          <p className="ds-source">
+            Archived weekly brief, {range}. See <Link href="/hot-topics">hot topics</Link> for the current list.
+          </p>
           <h1>{title}</h1>
           {title === brief.headline ? null : <p className="ds-lede">{brief.headline}</p>}
         </section>
@@ -266,7 +268,7 @@ export default async function BriefPage({ params }: Props) {
               </li>
             ) : null}
             <li>
-              <Link href="/brief">All weekly briefs</Link>
+              <Link href="/brief">All past briefs</Link>
             </li>
             <li>
               <Link href="/">Home</Link>

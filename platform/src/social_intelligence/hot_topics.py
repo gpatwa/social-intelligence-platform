@@ -45,6 +45,12 @@ SURGE_MIN_ITEMS, SURGE = 3, 2.0
 LISTED, DECOYS = 10, 4  # topics that count towards the publishing rule, and lower-ranked ones mixed in
 WEIGHTS = {"speed": 0.4, "size": 0.3, "spread": 0.3}
 
+# The GitHub list ranks on GitHub alone. Stars and forks are the size.
+GITHUB_WEIGHTS = {"size": 0.5, "speed": 0.25, "spread": 0.25}
+GITHUB_STAR_SHARE = 0.7  # of size; the rest is forks, which are harder to fake
+GITHUB_MIN_OWNERS = 3
+GITHUB_FULL_SPREAD = 8  # different owners that earn the full spread score
+
 SPAM_TEXT = re.compile(
     r"adapted from a trending|uncensored|nsfw|18\+|girlfriend|jailbreak|\bcracked?\b|破甲|破限", re.I
 )
@@ -392,6 +398,77 @@ def score(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -> dict[
     }
 
 
+def score_github(data: Mapping[str, Any], topics: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Rank topics among new repositories by GitHub signals only."""
+    if len({topic["id"] for topic in topics}) != len(topics):
+        raise HotTopicsError("topic ids must be unique")
+    as_of = date.fromisoformat(data["asOf"])
+    owners: dict[str, int] = {}
+    for repo in data["github"]:
+        owner = repo["name"].split("/")[0]
+        owners[owner] = owners.get(owner, 0) + 1
+    good = [repo for repo in data["github"] if repo_quality(repo, owners) == "ok"]
+    scale = _repo_scale(good, as_of)
+    owned = _assign(topics, {"hn": [], "youtube": []}, good)
+
+    rows = {}
+    for topic in topics:
+        weeks: list[list[Mapping[str, Any]]] = [[] for _ in range(WEEKS)]
+        for repo in owned[topic["id"]]["github"]:
+            index = _week_index(date.fromisoformat(repo["date"]), as_of)
+            if index is not None:
+                weeks[index].append(repo)
+        scaled = [len(week) * factor for week, factor in zip(weeks, scale)]
+        young = [repo for week in weeks for repo in week if _week_stars(repo, as_of) > 0]
+        rows[topic["id"]] = {
+            "weeks": weeks,
+            "young": young,
+            "speed": _speed(scaled[0], scaled[1:]),
+            "stars": sum(_week_stars(repo, as_of) for repo in young),
+            "forks": float(sum(repo["forks"] for repo in young)),
+            "owners": len({repo["name"].split("/")[0] for repo in weeks[0]}),
+        }
+    stars = _percentiles({key: row["stars"] for key, row in rows.items()})
+    forks = _percentiles({key: row["forks"] for key, row in rows.items()})
+
+    results = []
+    for topic in topics:
+        row = rows[topic["id"]]
+        if row["owners"] < GITHUB_MIN_OWNERS:
+            label = "Too little evidence"
+        elif row["speed"] >= RISING:
+            label = "Rising"
+        else:
+            label = "Steady" if row["speed"] >= 1 else "Cooling"
+        parts = {
+            "size": GITHUB_STAR_SHARE * stars[topic["id"]] + (1 - GITHUB_STAR_SHARE) * forks[topic["id"]],
+            "speed": min(max(math.log2(row["speed"]), 0), 2) / 2,
+            "spread": min(1.0, row["owners"] / GITHUB_FULL_SPREAD),
+        }
+        results.append({
+            "id": topic["id"],
+            "name": topic["name"],
+            "summary": topic.get("summary", ""),
+            "label": label,
+            "score": round(100 * sum(GITHUB_WEIGHTS[key] * value for key, value in parts.items())),
+            "parts": {key: round(value, 2) for key, value in parts.items()},
+            "newRepos": [len(week) for week in row["weeks"]],
+            "owners": row["owners"],
+            "estimatedWeekStars": round(row["stars"]),
+            "repos": sorted(row["weeks"][0], key=lambda repo: -repo["stars"]),
+        })
+    order = {"Cooling": 1, "Too little evidence": 2}
+    results.sort(key=lambda r: (order.get(r["label"], 0), -r["score"], r["id"]))
+    return {
+        "status": "draft: not reviewed, not published",
+        "asOf": data["asOf"],
+        "weekStart": (as_of - timedelta(days=7)).isoformat(),
+        "weekEnd": (as_of - timedelta(days=1)).isoformat(),
+        "topics": results,
+        "topicsFile": list(topics),
+    }
+
+
 # --- review ------------------------------------------------------------------
 
 REVIEW_PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
@@ -487,6 +564,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     rank.add_argument("--data", required=True)
     rank.add_argument("--topics", required=True)
     rank.add_argument("--out", required=True)
+    github = commands.add_parser("score-github")
+    github.add_argument("--data", required=True)
+    github.add_argument("--topics", required=True)
+    github.add_argument("--out", required=True)
     review = commands.add_parser("review")
     review.add_argument("--draft", required=True)
     review.add_argument("--out", required=True)
@@ -494,6 +575,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "score":
             _write(args.out, score(_load(args.data), _load(args.topics)))
+            return 0
+        if args.command == "score-github":
+            _write(args.out, score_github(_load(args.data), _load(args.topics)))
             return 0
         if args.command == "review":
             page = review_page(_load(args.draft))

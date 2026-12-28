@@ -103,7 +103,7 @@ the site, so a reader learns it once. Sequential scales use tints of blue only.
 - Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64, 96. Sections are 64px apart (48px mobile).
 - Sections are separated by a 1px `--border` rule, not by alternating background bands.
 - Order on the home page: hero with the top hot topic, its content idea, the next five and a button
-  to the list; then the latest weekly brief, agent topics, content ideas, sources, GitHub activity. Method, pipeline status,
+  to the list; then hot topics on GitHub, then content ideas from both lists. Old briefs are an archive at `/brief`. Method, pipeline status,
   architecture and roadmap live on `/how-it-works`; weekly numbers live on the brief pages.
 
 ## Elevation and shape
