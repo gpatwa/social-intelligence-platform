@@ -1503,6 +1503,7 @@ button.ds-btn {
   }
 }
 
+.ds-hero > .ds-lede a,
 .ds-hero > .ds-source a {
   color: var(--accent);
   text-decoration: underline;

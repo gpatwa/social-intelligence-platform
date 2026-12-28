@@ -6,24 +6,22 @@
 
 ## What the site shows
 
-- Topic counts for the last 30 days by channel (YouTube videos, X posts, GitHub releases).
-- GitHub adoption for 7 watched agent repositories: stars, 30-day star growth, forks,
-  releases and mentions.
-- A weekly brief: topics, tools mentioned, GitHub releases and videos to read.
 - Hot topics: a dated list from Hacker News, new GitHub repositories and 14 YouTube channels,
   scored by code and marked hot by a person. Its keyword matching has not been measured.
-- Content ideas, drafted with AI and not tested. Ideas on a weekly brief are approved by a person.
+- Hot on GitHub: topics among new repositories, ranked by stars gained, forks, growth and number of owners.
+- Content ideas, drafted with AI and not tested.
+- Past weekly briefs (an archive that ended on 20 December 2026), which counted fixed AI-agent topics.
 - Method, limits and pipeline status (on the How it works page).
 - A seven-day pilot planner and an agent-stack advisor (illustrative, not scored).
 
 ## Limits you should state when citing it
 
-- Topic tags come from keyword rules that scored about 55% primary accuracy on a
+- Topic tags on past briefs come from keyword rules that scored about 55% primary accuracy on a
   sealed test set of 120 posts (2026-11-10). Counts are prompts, not rankings.
-- Counts describe the collected sample, shaped by our own search queries, not the market.
+- Brief counts describe the collected sample, shaped by our own search queries, not the market.
   The YouTube queries favour governance, guardrails, observability and reliability.
 - Stars and forks show attention, not production use.
-- Data refreshes twice a week (Monday and Thursday). The hot topics list does not; it shows its own dates.
+- The hot topics and GitHub lists are updated by hand and show their own dates.
 
 ## Pages
 
@@ -31,8 +29,8 @@
 - [Hot topics](https://signals.koraiq.dev/hot-topics)
 - [How it works](https://signals.koraiq.dev/how-it-works)
 - [Pilot tools](https://signals.koraiq.dev/pilot)
-- [Weekly brief](https://signals.koraiq.dev/brief)
-- [Weekly brief RSS feed](https://signals.koraiq.dev/brief/rss.xml)
+- [Past briefs](https://signals.koraiq.dev/brief)
+- [Past briefs RSS feed](https://signals.koraiq.dev/brief/rss.xml)
 - [Privacy](https://signals.koraiq.dev/privacy)
 - [Terms](https://signals.koraiq.dev/terms)
 - [Data deletion](https://signals.koraiq.dev/data-deletion)

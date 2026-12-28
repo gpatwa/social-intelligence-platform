@@ -3,9 +3,9 @@ import { SiteHeader } from "../site-header";
 import { SiteFooter } from "../site-footer";
 import { briefPath, briefTitle, briefs, formatWeekRange, rssPath, weekLabel } from "../data/briefs";
 
-const title = "Weekly brief | Social Intelligence";
+const title = "Past briefs | Social Intelligence";
 const description =
-  "Weekly topics, tool mentions and GitHub releases for marketers at AI and developer-tool companies.";
+  "Archived weekly briefs on AI-agent topics, November and December 2026. Hot topics replaced them.";
 
 export const metadata: Metadata = {
   title,
@@ -21,10 +21,10 @@ export default function BriefIndex() {
       <SiteHeader page="brief" />
       <main id="main" tabIndex={-1}>
         <section className="ds-hero">
-          <h1>Weekly brief</h1>
+          <h1>Past briefs</h1>
           <p className="ds-lede">
-            What marketers at AI and developer-tool companies are hearing about, week by week, from
-            YouTube and X posts and GitHub releases. A new brief comes out at the start of each week.
+            An archive. These briefs counted a fixed list of AI-agent topics, so they could not show
+            what was new. We stopped them after 20 December 2026. See <a href="/hot-topics">hot topics</a> instead.
           </p>
           {briefs.length > 0 ? (
             <ul className="ds-link-list">
@@ -38,7 +38,7 @@ export default function BriefIndex() {
               ))}
             </ul>
           ) : (
-            <p className="ds-caption">The first brief appears after a full week of collection.</p>
+            <p className="ds-caption">No briefs are available.</p>
           )}
           <p className="ds-source">
             <a href={rssPath}>RSS feed</a>

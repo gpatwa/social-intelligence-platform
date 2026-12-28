@@ -4,8 +4,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <p>
-        Social Intelligence: weekly topics from public YouTube, X and GitHub
-        activity, for marketers at AI and developer-tool companies. A staging
+        Social Intelligence: hot topics from Hacker News, GitHub and YouTube, for marketers at AI and developer-tool companies. A staging
         pilot.
       </p>
       <a href={githubUrl} target="_blank" rel="noreferrer">

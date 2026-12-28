@@ -150,10 +150,17 @@ export default function HowItWorks() {
         <section className="ds-section" id="data" aria-labelledby="data-title">
           <h2 id="data-title">Where the numbers come from</h2>
           <p className="ds-caption">
+            Hot topics start without topic search terms; <a href="/hot-topics#method">how that list is made</a>. Hot on
+            GitHub ranks only new repositories with 100 or more stars: 50% stars gained and forks, 25% growth in new
+            projects against the three weeks before, 25% how many different owners are building. Stars gained are
+            estimated from each repository&apos;s age, and likely spam is removed. We have not measured how accurate
+            the topic matching is. The rest of this section describes the archived briefs.
+          </p>
+          <p className="ds-caption">
             We collect public YouTube videos, X posts and GitHub activity with our own search terms, so counts
             describe that sample, not the whole market. The YouTube terms include &quot;agent governance&quot;,
             &quot;agent guardrails&quot;, &quot;agent observability&quot; and &quot;agent reliability&quot;, which favours those
-            topics; there is no term for build vs buy. The site refreshes twice a week.
+            topics; there is no term for build vs buy.
           </p>
           <p className="ds-caption">
             A weekly change is called up or down only if it is at least 3 points and passes a 99% two-proportion

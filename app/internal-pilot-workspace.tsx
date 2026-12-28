@@ -237,7 +237,7 @@ export function InternalPilotWorkspace() {
           <div className="ds-tab-panel" role="tabpanel" aria-live="polite">
             {view === "evidence" ? (
               <div className="ds-evidence-list">
-                <p className="ds-source">Illustrative examples from the pilot brief, not scored. Real, dated evidence is in the <Link href="/#evidence">snapshot on the home page</Link>.</p>
+                <p className="ds-source">Illustrative examples from the pilot brief, not scored. Real, dated sources are on the <Link href="/hot-topics">hot topics page</Link>.</p>
                 {evidence.map((item) => (
                   <article key={item.rank}>
                     <div className="ds-rank"><b>{item.rank}</b><span>sample</span></div>

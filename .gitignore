@@ -44,5 +44,6 @@ next-env.d.ts
 /.bootstrap-venv/
 __pycache__/
 
-# brief share images, drawn on every build
+# share images, drawn on every build
 /public/og/brief/
+/public/og/hot-topics.png

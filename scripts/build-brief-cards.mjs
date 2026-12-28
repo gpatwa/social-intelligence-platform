@@ -1,4 +1,5 @@
-// Draws one 1200x630 share image per weekly brief into public/og/brief/<week>.png.
+// Draws 1200x630 share images: one per archived brief in public/og/brief/<week>.png,
+// and public/og/hot-topics.png for the home and hot topics pages.
 // Runs before every build (see package.json), from the same data the pages use, so the
 // images always match the pages. The output is not committed.
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -9,10 +10,10 @@ import { runnerImport } from "vite";
 
 const root = new URL("../", import.meta.url);
 const outDir = new URL("public/og/brief/", root);
-const { module: data } = await runnerImport(fileURLToPath(new URL("app/data/briefs.ts", root)), {
-  configFile: false,
-  logLevel: "error",
-});
+const load = async (path) =>
+  (await runnerImport(fileURLToPath(new URL(path, root)), { configFile: false, logLevel: "error" })).module;
+const data = await load("app/data/briefs.ts");
+const hot = await load("app/data/hot-topics.ts");
 
 // DESIGN.md tokens.
 const color = {
@@ -97,10 +98,54 @@ function card(brief) {
   );
 }
 
+function hotCard() {
+  return box(
+    {
+      width: "100%",
+      height: "100%",
+      flexDirection: "column",
+      justifyContent: "space-between",
+      backgroundColor: "#FFFFFF",
+      color: color.text,
+      fontFamily: "IBM Plex Sans",
+      padding: "52px 64px 44px",
+    },
+    box(
+      { flexDirection: "column" },
+      box({ fontSize: 28, color: color.muted }, hot.hotTopicsWeek),
+      box({ marginTop: 10, fontSize: 54, fontWeight: 600, lineHeight: 1.15 }, "Hot topics in AI"),
+    ),
+    box(
+      { flexDirection: "column", gap: 14 },
+      ...hot.hotTopics.slice(0, 5).map((topic, index) =>
+        box(
+          { fontSize: 32, color: index === 0 ? color.accent : color.text, fontWeight: index === 0 ? 600 : 400 },
+          box({ width: 52 }, `${index + 1}`),
+          topic.name,
+        ),
+      ),
+    ),
+    box(
+      {
+        alignItems: "center",
+        justifyContent: "space-between",
+        borderTop: `2px solid ${color.border}`,
+        paddingTop: 22,
+        fontSize: 24,
+        color: color.muted,
+      },
+      box({ alignItems: "center", gap: 14, color: color.text, fontWeight: 600 }, logo(), "signals.koraiq.dev"),
+      "From Hacker News, GitHub and YouTube",
+    ),
+  );
+}
+
 await rm(outDir, { recursive: true, force: true });
 await mkdir(outDir, { recursive: true });
 for (const brief of data.briefs) {
   const image = new ImageResponse(card(brief), { width: 1200, height: 630, fonts });
   await writeFile(new URL(`${brief.week}.png`, outDir), Buffer.from(await image.arrayBuffer()));
 }
+const hotImage = new ImageResponse(hotCard(), { width: 1200, height: 630, fonts });
+await writeFile(new URL("public/og/hot-topics.png", root), Buffer.from(await hotImage.arrayBuffer()));
 console.log(`brief share cards: ${data.briefs.length} written`);

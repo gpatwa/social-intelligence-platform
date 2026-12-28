@@ -34,8 +34,13 @@ export type Brief = {
   evidence: { platform: "X" | "YouTube"; topic: string; published: string; url: string }[];
 };
 
-/** Newest first. */
-export const briefs: Brief[] = (snapshot as unknown as { briefs?: Brief[] }).briefs ?? [];
+/** The last week with a brief. Hot topics replaced the fixed topics briefs were built on. */
+export const lastBriefWeekStart = "2026-12-14";
+
+/** Newest first. Later weeks in the snapshot are not published. */
+export const briefs: Brief[] = ((snapshot as unknown as { briefs?: Brief[] }).briefs ?? []).filter(
+  (brief) => brief.weekStart <= lastBriefWeekStart,
+);
 
 export const siteOrigin = "https://signals.koraiq.dev";
 export const rssPath = "/brief/rss.xml";

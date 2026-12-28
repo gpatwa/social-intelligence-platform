@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "https://signals.koraiq.dev/hot-topics" },
-  openGraph: { type: "website", title, description, images: ["/og.png"] },
-  twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
+  openGraph: { type: "website", title, description, images: ["https://signals.koraiq.dev/og/hot-topics.png"] },
+  twitter: { card: "summary_large_image", title, description, images: ["https://signals.koraiq.dev/og/hot-topics.png"] },
 };
 
 export default function HotTopics() {

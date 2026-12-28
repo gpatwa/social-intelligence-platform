@@ -25,10 +25,10 @@ export function SiteHeader({ page }: { page: SitePage }) {
         <SiteNav page={page} />
         <Link
           className="ds-btn ds-btn-primary nav-cta"
-          href="/brief"
-          aria-current={page === "brief" ? "page" : undefined}
+          href="/hot-topics"
+          aria-current={page === "hot-topics" ? "page" : undefined}
         >
-          Weekly brief
+          Hot topics
         </Link>
       </header>
     </>
