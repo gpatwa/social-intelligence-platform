@@ -69,8 +69,26 @@ python -m social_intelligence.hot_topics score-github --data hot-topics-data.jso
 
 Fewer than three owners is "Too little evidence". Only Rising and Steady topics are published, after the
 owner approves them, in `app/data/github-topics.json`. Leave out offensive security tools, and link only
-repositories with at least 2 forks per 100 stars. Established repositories need saved daily star
-counts, so this list covers new ones only.
+repositories with at least 2 forks per 100 stars. This list covers new projects only.
+
+Pass `--stars <snapshot>` to drop copies: new repositories with the name and description of a much
+bigger project by someone else. They can carry malware, and they inflate the counts.
+
+### Established projects growing fast
+
+GitHub shows a repository's total stars, not what it gained this week. `github-stars.yml` saves the
+totals of active AI repositories with 1,000 stars or more every day, as artifacts kept for 90 days.
+Compare two of them, ideally seven days apart:
+
+```
+python -m social_intelligence.github_stars growth --before old.json --after new.json --out growth.json
+```
+
+- **Score:** 70% stars gained, 30% percentage growth. At least 200 stars a week.
+- **`review: true`:** fewer than 5 new forks per 1,000 new stars, which can mean bought stars. Check before linking.
+- **Before 28 December 2026** we have no counts of our own. The command also reads the daily CSV files in
+  `Data/` of [EvanLi/Github-Ranking](https://github.com/EvanLi/Github-Ranking) (MIT). They hold only the
+  top 100 per language, so many projects are missing. Do not compare a CSV with one of our own files.
 
 ## X list
 
