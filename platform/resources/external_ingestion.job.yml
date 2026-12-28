@@ -45,9 +45,23 @@ resources:
               catalog: ${var.catalog}
               schema: ${var.schema}
 
-        - task_key: refresh_analytics
+        # YouTube does not allow statistics to be stored for more than 30 days. This
+        # runs first so the refresh rebuilds every table without expired counts.
+        # Changing the schedule below changes how long counts can be stored.
+        - task_key: expire_youtube_statistics
           depends_on:
             - task_key: ingest_connector_metrics
+          notebook_task:
+            notebook_path: ../notebooks/17_expire_youtube_statistics.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              statistics_retention_days: ${var.youtube_statistics_retention_days}
+              mode: enforce
+
+        - task_key: refresh_analytics
+          depends_on:
+            - task_key: expire_youtube_statistics
           notebook_task:
             notebook_path: ../notebooks/02_build_analytics.py
             base_parameters:
