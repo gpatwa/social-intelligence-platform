@@ -1,5 +1,8 @@
 # X connector
 
+> **Not scheduled since 28 December 2026.** Its fixed keywords fed the archived weekly briefs. The
+> weekly X hot list uses the same read budget; see `HOT_TOPICS.md`.
+
 The X connector uses the X API v2 **Recent Search** and **Trends by WOEID**
 endpoints as polling sources. It maps Posts and location-specific trend
 snapshots into the versioned `SocialEventEnvelope`, preserves provider payloads

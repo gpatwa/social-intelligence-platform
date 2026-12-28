@@ -15,7 +15,7 @@ hot. This draft starts from open sources and names topics afterwards.
 | GitHub | The 300 most-starred new repositories of each week, 100 stars or more | None |
 | YouTube | Uploads of four minutes or more from the 14 channels in `config/hot_topics/channels.json` | None |
 
-X is left out: YouTube gives the same creators for free.
+X has its own list, below. It does not count towards this score.
 
 ## Steps
 
@@ -71,6 +71,30 @@ Fewer than three owners is "Too little evidence". Only Rising and Steady topics 
 owner approves them, in `app/data/github-topics.json`. Leave out offensive security tools, and link only
 repositories with at least 2 forks per 100 stars. Established repositories need saved daily star
 counts, so this list covers new ones only.
+
+## X list
+
+One relevancy search for each day of the week, 25 posts a day, with a broad AI query
+(`QUERY` in `hot_topics_x.py`). It names the field and its main assistants, not topics.
+
+- **Reads:** 175 a week. They are charged to the X collector's ledger, which stops at 900 a month.
+  A run does not start unless the whole week fits in what is left.
+- **Timing:** X only searches the last seven days, so run it on the day after the week ends.
+- **Post text is not published.** X's policy allows only post IDs in shared datasets, and artifacts of
+  this repository are public. The file is encrypted for a certificate given at dispatch and kept for one day.
+  Site links use our own words, never the post text or author.
+
+```
+openssl req -x509 -newkey rsa:3072 -nodes -days 2 -subj /CN=hot-topics -keyout key.pem -out cert.pem
+gh workflow run hot-topics-draft.yml -f as_of=<asOf> -f x_certificate="$(base64 -w0 cert.pem)"
+openssl cms -decrypt -inform DER -in hot-topics-x.cms -inkey key.pem -recip cert.pem -out x.json
+python -m social_intelligence.hot_topics score-x --data x.json --topics topics-x.json --out x-draft.json
+```
+
+Score: 60% likes, reposts and replies, counting only each person's best post; 40% how many
+different people posted, with eight earning the full score. Fewer than three people is "Too little
+evidence". There is no growth score until several weeks exist. Relevancy is X's own ranking, so treat
+the list as a rough guide.
 
 ## Limits
 
