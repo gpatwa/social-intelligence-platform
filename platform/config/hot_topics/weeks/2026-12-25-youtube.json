@@ -1,0 +1,113 @@
+[
+  {
+    "id": "anthropic-limits",
+    "name": "Anthropic's new limits on Claude",
+    "summary": "Creators react to what Claude now refuses to do.",
+    "match": [
+      "anthropic.*(policy|doing\\?|naughty)",
+      "outrage at anthropic"
+    ]
+  },
+  {
+    "id": "real-uses",
+    "name": "Real examples of people using AI",
+    "summary": "Lists of concrete uses at work and at home.",
+    "match": [
+      "people are using",
+      "real people",
+      "use cases",
+      "real uses",
+      "actually uses?\\b",
+      "built an? .* with claude",
+      "ways? (real|to use)",
+      "ideas for doing"
+    ]
+  },
+  {
+    "id": "claude-code",
+    "name": "Getting more out of Claude Code and skills",
+    "summary": "Set-ups, skills and habits for coding agents.",
+    "match": [
+      "claude code",
+      "claude skills?\\b",
+      "skill loops",
+      "claude's new projects",
+      "\\bcodex\\b",
+      "new in claude"
+    ]
+  },
+  {
+    "id": "models",
+    "name": "Cheaper rivals to Claude",
+    "summary": "Helium, DeepSeek and others.",
+    "match": [
+      "helium",
+      "deepseek",
+      "kimi",
+      "\\bglm\\b",
+      "blind tested"
+    ]
+  },
+  {
+    "id": "opus-5-6",
+    "name": "Testing Claude Opus 5.6",
+    "summary": "Reviewers run the new model on real tasks and compare it with rivals.",
+    "match": [
+      "opus (5\\.6|again)",
+      "claude 5\\.6"
+    ]
+  },
+  {
+    "id": "gpt-6-3",
+    "name": "ChatGPT 6.3 Astra and Skydive",
+    "summary": "OpenAI's new model and its computer-using app.",
+    "match": [
+      "chatgpt",
+      "gpt-?6",
+      "astra",
+      "skydive",
+      "openai just"
+    ]
+  },
+  {
+    "id": "ai-work",
+    "name": "AI and your job",
+    "summary": "Finding work, and staying useful as AI spreads.",
+    "match": [
+      "find a job",
+      "unemployment",
+      "left behind|leaving some behind",
+      "anxiety",
+      "saas isn't dead",
+      "edge over"
+    ]
+  },
+  {
+    "id": "agents",
+    "name": "Building your own AI agents",
+    "summary": "Agents for apps, marketing and daily tasks.",
+    "match": [
+      "ai agents?",
+      "gemini agent",
+      "grok bot"
+    ]
+  },
+  {
+    "id": "repos",
+    "name": "Open-source projects to try",
+    "summary": "Round-ups of new GitHub projects.",
+    "match": [
+      "github",
+      "\\brepos?\\b",
+      "open source"
+    ]
+  },
+  {
+    "id": "prompting",
+    "name": "Prompting that works now",
+    "summary": "New ways to instruct AI.",
+    "match": [
+      "prompt"
+    ]
+  }
+]
