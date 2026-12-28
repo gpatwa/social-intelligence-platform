@@ -15,8 +15,10 @@
   --ok: #15803d;
   --warn: #b45309;
   --bad: #b91c1c;
-  --chart-youtube: #1d4ed8;
-  --chart-x: #d97706;
+  --chart-hn: #ea7a0c;
+  --chart-github: #7c3aed;
+  --chart-youtube: #dc2626;
+  --chart-x: #0891b2;
 }
 
 * {
@@ -1582,7 +1584,41 @@ button.ds-btn {
   }
 }
 
-/* Topic charts: home page top three, hot topics map, GitHub bars */
+/* Topic charts: home page top three, hot topics map, GitHub bars.
+   Each source keeps one color everywhere; blue is for controls and "All". */
+.tc-top,
+.tc-map {
+  --src: var(--accent);
+}
+
+.tc-top [data-source="hnStories"],
+.tc-map [data-source="hnStories"],
+.tc-top[data-source="hnStories"] {
+  --src: var(--chart-hn);
+}
+
+.tc-top [data-source="newRepos"],
+.tc-map [data-source="newRepos"],
+.tc-map[data-source="newRepos"],
+.tc-top[data-source="newRepos"] {
+  --src: var(--chart-github);
+}
+
+.tc-top [data-source="creators"],
+.tc-map [data-source="creators"],
+.tc-top[data-source="creators"] {
+  --src: var(--chart-youtube);
+}
+
+.tc-dot {
+  background: var(--src);
+  border-radius: 50%;
+  display: inline-block;
+  height: 10px;
+  margin-right: 8px;
+  width: 10px;
+}
+
 .tc-top {
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -1609,8 +1645,8 @@ button.ds-btn {
 }
 
 .tc-tabs button[aria-selected="true"] {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--src);
+  color: var(--text);
 }
 
 .tc-tabs button:focus-visible,
@@ -1663,8 +1699,8 @@ button.ds-btn {
 }
 
 .tc-rows button[aria-pressed="true"] {
-  background: var(--accent-subtle);
-  border-color: var(--accent);
+  background: color-mix(in srgb, var(--src) 7%, var(--bg));
+  border-color: var(--src);
 }
 
 .tc-rank {
@@ -1710,12 +1746,12 @@ button.ds-btn {
 }
 
 .tc-now {
-  background: var(--accent);
+  background: var(--src);
   height: 14px;
 }
 
 .tc-before {
-  background: var(--border-strong);
+  background: color-mix(in srgb, var(--src) 35%, var(--bg));
   height: 6px;
 }
 
@@ -1752,7 +1788,7 @@ button.ds-btn {
 }
 
 .tc-bubble i {
-  background: var(--accent);
+  background: var(--src);
   border-radius: 50%;
 }
 
@@ -1792,7 +1828,7 @@ button.ds-btn {
 
 .tc-detail .tc-idea,
 .tc-open .tc-idea {
-  background: var(--bg-subtle);
+  background: color-mix(in srgb, var(--src) 7%, var(--bg));
   border-radius: 6px;
   margin: 16px 0;
   padding: 12px 16px;
@@ -1852,17 +1888,18 @@ button.ds-btn {
 }
 
 .tc-legend i {
-  border-radius: 50%;
-  height: 12px;
-  width: 12px;
+  border-radius: 0 4px 4px 0;
+  height: 14px;
+  width: 20px;
 }
 
 .tc-key-now {
-  background: var(--accent);
+  background: var(--text-muted);
 }
 
-.tc-key-before {
+.tc-legend .tc-key-before {
   background: var(--border-strong);
+  height: 6px;
 }
 
 .tc-repos {
@@ -1929,9 +1966,8 @@ button.ds-btn {
 }
 
 .tc-sort button[aria-pressed="true"] {
-  background: var(--accent-subtle);
-  border-color: var(--accent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--src) 7%, var(--bg));
+  border-color: var(--src);
 }
 
 .tc-map-head,

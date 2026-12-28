@@ -37,7 +37,7 @@ function SourceBars({ topic, all }: { topic: HotTopic; all: HotTopic[] }) {
         const [now, before] = topic[key];
         const max = largest(all, key);
         return (
-          <div key={key} title={`${name}: ${now} ${unit}, ${before} the week before`}>
+          <div key={key} data-source={key} title={`${name}: ${now} ${unit}, ${before} the week before`}>
             <dt>{name}</dt>
             <dd>
               <span className="tc-track">
@@ -57,7 +57,7 @@ function SourceBars({ topic, all }: { topic: HotTopic; all: HotTopic[] }) {
 function RepoBars({ topic }: { topic: GithubTopic }) {
   const max = Math.max(1, ...topic.repos.map((repo) => repo.stars));
   return (
-    <ul className="tc-repos">
+    <ul className="tc-repos" data-source="newRepos">
       {topic.repos.map((repo) => (
         <li key={repo.url}>
           <a href={repo.url} target="_blank" rel="noopener noreferrer">
@@ -91,10 +91,10 @@ function Legend() {
 }
 
 const TABS = [
-  { id: "all", name: "All", measure: "Top 3 overall. Circle size: how much each source covers it" },
-  { id: "hnStories", name: "Hacker News", measure: "Stories this week" },
-  { id: "github", name: "GitHub", measure: "Stars gained this week, estimated" },
-  { id: "creators", name: "YouTube", measure: "Channels covering it, of the 14 we follow" },
+  { id: "all", source: undefined, name: "All", measure: "Top 3 overall. Circle size: how much each source covers it" },
+  { id: "hnStories", source: "hnStories", name: "Hacker News", measure: "Stories this week" },
+  { id: "github", source: "newRepos", name: "GitHub", measure: "Stars gained this week, estimated" },
+  { id: "creators", source: "creators", name: "YouTube", measure: "Channels covering it, of the 14 we follow" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -130,12 +130,15 @@ export function TopTopics({ hot, github }: { hot: HotTopic[]; github: GithubTopi
   const topic = rows[picked];
   const isGithub = "weekStars" in topic;
 
+  const source = TABS.find(({ id }) => id === tab)?.source;
+
   return (
-    <div className="tc-top">
+    <div className="tc-top" data-source={source}>
       <div className="tc-tabs" role="tablist" aria-label="Source">
-        {TABS.map(({ id, name }, index) => (
+        {TABS.map(({ id, source: tabSource, name }, index) => (
           <button
             key={id}
+            data-source={tabSource}
             ref={(el) => {
               tabs.current[index] = el;
             }}
@@ -155,6 +158,7 @@ export function TopTopics({ hot, github }: { hot: HotTopic[]; github: GithubTopi
               tabs.current[next]?.focus();
             }}
           >
+            {tabSource ? <i className="tc-dot" /> : null}
             {name}
           </button>
         ))}
@@ -173,7 +177,7 @@ export function TopTopics({ hot, github }: { hot: HotTopic[]; github: GithubTopi
                   {tab === "all" && !("weekStars" in row) ? (
                     <span className="tc-spread">
                       {SOURCES.map(({ key, name }) => (
-                        <span key={key}>
+                        <span key={key} data-source={key}>
                           <Bubble small now={row[key][0]} max={largest(hot, key)} />
                           {`${name} ${row[key][0]}`}
                         </span>
@@ -253,7 +257,12 @@ export function TopicMap({ topics }: { topics: HotTopic[] }) {
         <div className="tc-sort" role="group" aria-label="Sort by">
           <span>Sort by</span>
           {[{ key: "score" as const, name: "Score" }, ...SOURCES].map(({ key, name }) => (
-            <button key={key} type="button" aria-pressed={sort === key} onClick={() => setSort(key)}>
+            <button
+              key={key}
+              type="button"
+              data-source={key === "score" ? undefined : key}
+              aria-pressed={sort === key} onClick={() => setSort(key)}>
+              {key === "score" ? null : <i className="tc-dot" />}
               {name}
             </button>
           ))}
@@ -263,7 +272,9 @@ export function TopicMap({ topics }: { topics: HotTopic[] }) {
       <div className="tc-map-head" aria-hidden="true">
         <span>Topic</span>
         {SOURCES.map(({ key, name }) => (
-          <span key={key}>{name}</span>
+          <span key={key} data-source={key}>
+            {name}
+          </span>
         ))}
       </div>
       {rows.map((topic) => (
@@ -276,6 +287,7 @@ export function TopicMap({ topics }: { topics: HotTopic[] }) {
             {SOURCES.map(({ key, name, unit }) => (
               <span
                 key={key}
+                data-source={key}
                 className="tc-cell"
                 title={`${name}: ${topic[key][0]} ${unit}, ${topic[key][1]} the week before`}
               >
@@ -317,7 +329,7 @@ export function TopicMap({ topics }: { topics: HotTopic[] }) {
 export function GithubBars({ topics }: { topics: GithubTopic[] }) {
   const max = Math.max(1, ...topics.map((topic) => topic.weekStars));
   return (
-    <div className="tc-map">
+    <div className="tc-map" data-source="newRepos">
       {topics.map((topic) => (
         <details key={topic.id} id={topic.id} className="tc-row tc-row-bar">
           <summary>

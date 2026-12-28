@@ -65,7 +65,7 @@ test("server-renders the Social Intelligence landing page", async () => {
   assert.match(first, /accuracy not measured/);
   assert.ok(!textOf(first).includes(hot[3].name));
   assert.deepEqual(
-    [...first.matchAll(/role="tab"[^>]*>([^<]+)</g)].map((m) => m[1]),
+    [...first.matchAll(/role="tab"[^>]*>(?:<i class="tc-dot"><\/i>)?([^<]+)</g)].map((m) => m[1]),
     ["All", "Hacker News", "GitHub", "YouTube"],
   );
   assert.ok(html.includes('<meta property="og:image" content="https://signals.koraiq.dev/og/hot-topics.png"'));

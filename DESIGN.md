@@ -67,10 +67,19 @@ used for decoration, section backgrounds or large headline text.
 
 Status always pairs color with a word ("Healthy", "Stale"); color is never the only signal.
 
-### Chart palette (categorical, colorblind-safe, in this order)
-`#1D4ED8` blue, `#D97706` amber, `#0F766E` teal, `#9333EA` purple, `#DC2626` red,
-`#4B5563` slate. Two-channel comparisons use blue (YouTube) and amber (X) everywhere on
-the site, so a reader learns it once. Sequential scales use tints of blue only.
+### Chart palette
+**One color per source, everywhere on the site**, so a reader learns it once:
+
+| Source | Token | Hex |
+|---|---|---|
+| Hacker News | `--chart-hn` | `#EA7A0C` orange |
+| GitHub | `--chart-github` | `#7C3AED` violet |
+| YouTube | `--chart-youtube` | `#DC2626` red |
+| X (not shown yet) | `--chart-x` | `#0891B2` cyan |
+
+The four stay apart for color-blind readers. Orange is under 3:1 on white, so it always has a printed value
+beside it, and none of the four is used for text. The week before is the same color at 35%. A picked row or
+idea box is the source color at 7%. Blue stays for controls, links and "All".
 
 ## Typography
 
@@ -123,7 +132,7 @@ the comparison period. No icons. Tiles sit in a single bordered strip divided by
 
 ### Bar list (topics, mentions)
 Horizontal bars, label left, value right (tabular), bar fills 0 to max of the visible set.
-Two channels shown as two thin bars per row (blue YouTube, amber X) with a legend once
+Two channels shown as two thin bars per row (red YouTube, cyan X) with a legend once
 above the list. Sorted by value; the sort is stated in the caption.
 
 ### Topic charts (`app/topic-charts.tsx`)
@@ -132,7 +141,7 @@ Show, then tell: a chart first, one sentence and one idea after a tap. At most t
   because counts from different sources must not share one bar scale.
 - **Topic map:** a row per topic, a column per source. Circle area is the count, compared within a column.
   An arrow beside the count says more or fewer than the week before. Rows are `<details>`, so they open without scripts.
-- Every value is printed, never only on hover. One blue for data; position names the source.
+- Every value is printed, never only on hover. Color names the source, together with its label.
 
 ### Data table
 Bordered card, `--bg-subtle` header row, 44px rows, 1px row dividers, numbers right-aligned
