@@ -102,8 +102,9 @@ the site, so a reader learns it once. Sequential scales use tints of blue only.
 - Grid: 12 columns, 24px gutter. KPI strips use 4 equal columns (2 on tablet, 1 on mobile).
 - Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64, 96. Sections are 64px apart (48px mobile).
 - Sections are separated by a 1px `--border` rule, not by alternating background bands.
-- Order on the home page: hero with the top hot topic, its content idea, the next five and a button
-  to the list; then hot topics on GitHub, then content ideas from both lists. Old briefs are an archive at `/brief`. Method, pipeline status,
+- Order on the home page: hero with a tab for each source, the top three topics as a chart and the picked
+  topic beside them; then three content ideas. `/hot-topics` has the bigger picture: every topic against
+  every source, then the whole GitHub list. Old briefs are an archive at `/brief`. Method, pipeline status,
   architecture and roadmap live on `/how-it-works`; weekly numbers live on the brief pages.
 
 ## Elevation and shape
@@ -124,6 +125,14 @@ the comparison period. No icons. Tiles sit in a single bordered strip divided by
 Horizontal bars, label left, value right (tabular), bar fills 0 to max of the visible set.
 Two channels shown as two thin bars per row (blue YouTube, amber X) with a legend once
 above the list. Sorted by value; the sort is stated in the caption.
+
+### Topic charts (`app/topic-charts.tsx`)
+Show, then tell: a chart first, one sentence and one idea after a tap. At most three rows on the home page.
+- **Top three:** tabs by source, one bar per topic with its value at the end. "All" uses circles,
+  because counts from different sources must not share one bar scale.
+- **Topic map:** a row per topic, a column per source. Circle area is the count, compared within a column.
+  An arrow beside the count says more or fewer than the week before. Rows are `<details>`, so they open without scripts.
+- Every value is printed, never only on hover. One blue for data; position names the source.
 
 ### Data table
 Bordered card, `--bg-subtle` header row, 44px rows, 1px row dividers, numbers right-aligned
