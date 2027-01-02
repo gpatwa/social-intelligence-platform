@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Schibsted_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 
-const plexSans = IBM_Plex_Sans({
+const sans = Schibsted_Grotesk({
   variable: "--font-sans",
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
 });
 
@@ -78,7 +78,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${plexSans.variable} ${plexMono.variable}`}>
+      <body className={`${sans.variable} ${plexMono.variable}`}>
         {/* React moves this into <head>. Page metadata would replace a metadata "alternates" entry. */}
         <link
           rel="alternate"

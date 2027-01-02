@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "../site-header";
 import { SiteFooter } from "../site-footer";
+import { HeroBars } from "../hero-bars";
 import { formatSnapshotDate } from "../data/evidence-snapshot";
 import { githubStarsAsOf, githubTopics, githubTopicsWeek } from "../data/github-topics";
 import { hotTopics, hotTopicsWeek } from "../data/hot-topics";
@@ -23,13 +24,16 @@ export default function HotTopics() {
       <SiteHeader page="hot-topics" />
       <main id="main" tabIndex={-1}>
         <section className="ds-hero ds-hero-dark">
+          <HeroBars />
           <h1>Hot topics in AI</h1>
-          <p className="ds-lede">See where each topic is hot. Open one for the sources and an idea to write about.</p>
+          <p className="ds-lede">
+            <strong>{hotTopicsWeek}.</strong> See where each topic is hot. Open one for the sources and an idea to write about.
+          </p>
           <h2 className="visually-hidden">Topics by source</h2>
           <TopicMap topics={hotTopics} />
           <p className="ds-source">
             {hotTopicsWeek}. Hacker News stories, new GitHub repositories and channels out of 14 on YouTube. Compare
-            circles within a column, not across. Matched by keyword; accuracy not measured.{" "}
+            bars within a column, not across. Matched by keyword; accuracy not measured.{" "}
             <a href="#method">How the list is made</a>
           </p>
         </section>

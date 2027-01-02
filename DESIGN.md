@@ -8,14 +8,16 @@ components, don'ts); the content is our own and does not copy any company's desi
 
 The site is a data product's front page for marketers at AI and developer-tool companies
 (the MVP audience; the long-term audience is marketing teams in any industry). It should feel like opening a well-made analytics tool, not reading a
-marketing page: numbers first, every number dated and sourced, plain type, quiet color,
-and nothing decorative that a reader has to look past.
+marketing page: numbers first, every number dated and sourced, plain copy. It should also look
+like an established software company made it: one strong brand color, large confident headings,
+generous space and a complete footer. The brand shows in the hero and the footer; the data stays plain.
 
 Three tests for every section:
 1. **Number first.** Can a reader get the main fact in five seconds from a number, chart
    or table, before any paragraph?
 2. **Sourced.** Does every figure say when it was measured and where it came from?
 3. **Nothing to decode.** Is there any ornament, slogan or label that carries no data? Remove it.
+   The one exception is the hero bars (see Components).
 
 ## Voice and copy
 
@@ -35,30 +37,32 @@ Three tests for every section:
 
 ## Colors
 
-One neutral scale, one accent, a separate chart palette. Light theme only for now.
+White page, ink text, one cobalt brand color, a separate chart palette. Light theme only for now.
 
 ### Surface and text
 | Token | Hex | Use |
 |---|---|---|
-| `--page` | `#EAEFF8` | Page background |
-| `--band` | `#101D42` | Full-width band behind the main chart on `/` and `/hot-topics`; text on it is white or `#C9D4EE` |
+| `--page` | `#FFFFFF` | Page background |
+| `--band` | `#1F3FD6` | Cobalt hero on `/` and `/hot-topics`; text on it is white or `#E3E8FF` |
+| `--band-bar` | `#3455E6` | The hero bars, on `--band` only |
+| `--ink` | `#0D111A` | Footer and primary buttons |
 | `--bg` | `#FFFFFF` | Header, cards and charts. Charts always sit on white |
-| `--bg-subtle` | `#F6F7F9` | Table header, code, hover rows, KPI strip |
-| `--border` | `#E2E5EA` | All dividers, card and table borders |
-| `--border-strong` | `#C9CED6` | Input borders, focused-row rule |
-| `--text` | `#14181F` | Headings and body |
-| `--text-muted` | `#5A6370` | Secondary text, captions, axis labels (6.1:1 on white) |
+| `--bg-subtle` | `#F5F6F8` | Tinted section, table header, code, hover rows |
+| `--border` | `#E3E6EB` | All dividers, card and table borders |
+| `--border-strong` | `#C6CBD4` | Input borders, secondary buttons |
+| `--text` | `#0D111A` | Headings and body |
+| `--text-muted` | `#545D6B` | Secondary text, captions, axis labels |
 | `--text-faint` | `#7A828E` | Only for large text or disabled controls (3.9:1) |
 
 ### Accent
 | Token | Hex | Use |
 |---|---|---|
-| `--accent` | `#1D4ED8` | Links, primary button, focus ring, the one highlighted series |
-| `--accent-hover` | `#1E40AF` | Hover and pressed |
-| `--accent-subtle` | `#EEF2FF` | Selected tab, highlighted table row |
+| `--accent` | `#1F3FD6` | Links, focus ring, selected tab, the one highlighted series |
+| `--accent-hover` | `#1832B0` | Hover and pressed |
+| `--accent-subtle` | `#EEF1FE` | Selected row, idea box, status chip |
 
-The accent marks things you can act on or the one series a chart is about. It is never
-used for decoration, section backgrounds or large headline text.
+Cobalt is the brand color: it fills the hero, and elsewhere marks things you can act on or the one
+series a chart is about. It is never used for headline text or for any other section background.
 
 ### Semantic (status only)
 | Token | Hex | Use |
@@ -86,7 +90,7 @@ idea box is the source color at 7%. Blue stays for controls, links and "All".
 ## Typography
 
 ### Families
-- **Sans:** IBM Plex Sans (400, 500, 600). All UI and prose.
+- **Sans:** Schibsted Grotesk (400 to 700). All UI and prose. Share images still use IBM Plex Sans.
 - **Mono:** IBM Plex Mono (400). Only for code, IDs, SQL, file names and timestamps in
   tables. Never for headings, labels or decoration.
 - No serif, no italic display type.
@@ -94,8 +98,8 @@ idea box is the source color at 7%. Blue stays for controls, links and "All".
 ### Scale (rem at 16px root)
 | Role | Size / line-height | Weight |
 |---|---|---|
-| Display (hero only, one per page) | 2.5 / 1.15 (2rem on mobile) | 600 |
-| H2 section | 1.5 / 1.25 | 600 |
+| Display (hero only, one per page) | 2.25 to 4, fluid / 1.04 | 600 |
+| H2 section | 1.625 to 2.25, fluid / 1.12 | 600 |
 | H3 card/table title | 1.0625 / 1.35 | 600 |
 | Body | 1.0 / 1.6 | 400 |
 | Small (captions, sources, table cells) | 0.875 / 1.5 | 400 |
@@ -103,29 +107,39 @@ idea box is the source color at 7%. Blue stays for controls, links and "All".
 | Minimum anywhere | 0.8125 (13px) | |
 
 ### Principles
-- All numbers use `font-variant-numeric: tabular-nums` and are right-aligned in tables.
-- Letter-spacing stays at 0 except display (−0.01em). No all-caps labels with wide tracking.
+- Numbers in tables use `font-variant-numeric: tabular-nums` and are right-aligned. Figures with a thousands
+  comma do not: this face gives the comma a full digit width, which splits "3,031".
+- Letter-spacing stays at 0 except display (−0.035em) and H2 (−0.025em). No all-caps labels with wide tracking.
 - Line length for prose: 68ch max.
 
 ## Layout
 
-- Container: 1160px max, 24px side padding (16px under 640px).
+- Container: 1200px max, 24px side padding (16px under 640px).
 - Grid: 12 columns, 24px gutter. KPI strips use 4 equal columns (2 on tablet, 1 on mobile).
-- Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64, 96. Sections are 64px apart (48px mobile).
-- Sections are separated by a 1px `--border` rule, not by alternating background bands. The one exception is the navy band behind the main chart.
+- Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64, 96. Sections have 88px above and below (56px mobile).
+- Sections are separated by a 1px `--border` rule. Full-width color is kept for three places: the cobalt hero,
+  one `--bg-subtle` section on the home page, and the ink footer.
 - Order on the home page: hero with a tab for each source, the top three topics as a chart and the picked
-  topic beside them; then three content ideas. `/hot-topics` has the bigger picture: every topic against
+  topic beside them; then three content ideas, then how a topic makes the list. `/hot-topics` has the bigger picture: every topic against
   every source, then the whole GitHub list. Old briefs are an archive at `/brief`. Method, pipeline status,
   architecture and roadmap live on `/how-it-works`; weekly numbers live on the brief pages.
 
 ## Elevation and shape
 
-- Depth comes from 1px borders. Shadows only on floating layers (menus, popovers):
-  `0 4px 16px rgba(20,24,31,0.08)`.
-- Radius: 6px for cards, inputs, buttons; 4px for chips; 0 for tables inside a card.
+- Depth comes from 1px borders. Shadows only on menus and on the one panel that hangs over the
+  hero's lower edge (`--lift`).
+- Radius: 14px for the hero panel; 8px for buttons; 6px for cards and inputs; 4px for chips; 0 for tables inside a card.
 - No gradients, glows, blurs, noise textures, glass effects or background illustrations.
 
 ## Components
+
+### Hero (`.ds-hero-dark`, `app/hero-bars.tsx`)
+Cobalt, full width. Headline and one line on the left; the logo's rising bars, drawn large, on the right. The main chart
+sits in a white panel that hangs 180px below the cobalt. The bars are the only brand graphic on the site, show no data,
+are hidden from screen readers and are left out on phones.
+
+### Footer
+Ink, full width: brand and one sentence, then Topics, About and Legal links, then the source link.
 
 ### KPI tile
 Number (KPI size), one-line label under it, then a small muted source line with date
@@ -139,10 +153,10 @@ above the list. Sorted by value; the sort is stated in the caption.
 
 ### Topic charts (`app/topic-charts.tsx`)
 Show, then tell: a chart first, one sentence and one idea after a tap. At most three rows on the home page.
-- **Top three:** tabs by source, one bar per topic with its value at the end. "All" uses circles,
-  because counts from different sources must not share one bar scale.
-- **Topic map:** a row per topic, a column per source. Circle area is the count, compared within a column.
-  An arrow beside the count says more or fewer than the week before. Rows are `<details>`, so they open without scripts.
+- **Top three:** tabs by source, one bar per topic with its value at the end. "All" uses three
+  upright bars, one per source like the logo, each measured against its own source's largest count.
+- **Topic map:** a row per topic, a column per source. The count comes first, then the change from the week
+  before (+27, −3), then a bar compared within its column. Rows are `<details>`, so they open without scripts.
 - Every value is printed, never only on hover. Color names the source, together with its label.
 
 ### Data table
@@ -154,7 +168,7 @@ on small screens, first column sticky. Caption above the table says what and whe
 Every figure group ends with: source, date and, off the home page, the table or method. Small, muted, one line.
 
 ### Buttons and links
-- Primary: `--accent` fill, white text, 40px tall (44px touch target with padding), 6px radius.
+- Primary: `--ink` fill (white fill on cobalt), white text, 44px tall, 8px radius.
 - Secondary: white fill, `--border-strong` border, `--text` label.
 - At most one primary button per section. Links are `--accent`, underline on hover.
 - External links end with "↗" only when they leave the site.
@@ -192,6 +206,6 @@ action right. Mobile: menu button with 44px target.
 - Stack: React (Next.js API via vinext), Tailwind CSS v4 is installed. Tokens above live
   as CSS custom properties in `app/globals.css` (`:root`) and can be exposed to Tailwind
   via `@theme`.
-- Fonts load with `next/font/google` (`IBM_Plex_Sans`, `IBM_Plex_Mono`).
+- Fonts load with `next/font/google` (`Schibsted_Grotesk`, `IBM_Plex_Mono`).
 - Component libraries, if used: shadcn/ui (MIT) for primitives and Tremor (Apache-2.0)
   for charts, copied into the repo and restyled to these tokens.

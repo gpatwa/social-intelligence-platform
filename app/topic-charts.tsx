@@ -18,17 +18,26 @@ const width = (value: number, max: number) => ({ width: `${max > 0 ? (100 * valu
 /** The largest count in a source, over both weeks, so sizes compare within that source only. */
 const largest = (topics: HotTopic[], key: SourceKey) => Math.max(1, ...topics.flatMap((topic) => topic[key]));
 
-/** The circle's area shows this week's count. */
-function Bubble({ now, max, small }: { now: number; max: number; small?: boolean }) {
-  const size = Math.max(6, Math.sqrt(now / max) * (small ? 24 : 44));
+/** One upright bar per source. Height is the count against that source's own largest. */
+function SignalBars({ topic, all }: { topic: HotTopic; all: HotTopic[] }) {
   return (
-    <span className={small ? "tc-bubble tc-bubble-small" : "tc-bubble"} aria-hidden="true">
-      {now > 0 ? <i style={{ width: size, height: size }} /> : null}
+    <span className="tc-signal">
+      {SOURCES.map(({ key, name }) => (
+        <span key={key} data-source={key} title={name}>
+          <span className="tc-signal-track" aria-hidden="true">
+            <i style={{ height: `${(100 * topic[key][0]) / largest(all, key)}%` }} />
+          </span>
+          <span className="visually-hidden">{`${name} `}</span>
+          {topic[key][0]}
+        </span>
+      ))}
     </span>
   );
 }
 
-const arrow = ([now, before]: number[]) => (now > before ? "▲" : now < before ? "▼" : "");
+/** "+27" or "−3" against the week before; nothing when unchanged. */
+const change = ([now, before]: number[]) =>
+  now > before ? `+${now - before}` : now < before ? `−${before - now}` : "";
 
 function SourceBars({ topic, all }: { topic: HotTopic; all: HotTopic[] }) {
   return (
@@ -91,7 +100,7 @@ function Legend() {
 }
 
 const TABS = [
-  { id: "all", source: undefined, name: "All", measure: "Top 3 overall. Circle size: how much each source covers it" },
+  { id: "all", source: undefined, name: "All", measure: "Top 3 overall. Bar height: coverage in each source" },
   { id: "hnStories", source: "hnStories", name: "Hacker News", measure: "Stories this week" },
   { id: "github", source: "newRepos", name: "GitHub", measure: "Stars gained this week, estimated" },
   { id: "creators", source: "creators", name: "YouTube", measure: "Channels covering it, of the 14 we follow" },
@@ -169,20 +178,17 @@ export function TopTopics({ hot, github }: { hot: HotTopic[]; github: GithubTopi
           <ol className="tc-rows">
             {rows.map((row, index) => (
               <li key={row.id}>
-                <button type="button" aria-pressed={index === picked} onClick={() => pick(index)}>
+                <button
+                  type="button"
+                  data-compact={tab === "all" ? "" : undefined}
+                  aria-pressed={index === picked} onClick={() => pick(index)}
+                >
                   <span className="tc-rank" aria-hidden="true">
                     {index + 1}
                   </span>
                   <span className="tc-name">{row.name}</span>
                   {tab === "all" && !("weekStars" in row) ? (
-                    <span className="tc-spread">
-                      {SOURCES.map(({ key, name }) => (
-                        <span key={key} data-source={key}>
-                          <Bubble small now={row[key][0]} max={largest(hot, key)} />
-                          {`${name} ${row[key][0]}`}
-                        </span>
-                      ))}
-                    </span>
+                    <SignalBars topic={row} all={hot} />
                   ) : (
                     <span className="tc-bar">
                       <span className="tc-track">
@@ -195,7 +201,7 @@ export function TopTopics({ hot, github }: { hot: HotTopic[]; github: GithubTopi
               </li>
             ))}
           </ol>
-          <a className="ds-btn ds-btn-primary" href={isGithub ? "/hot-topics#github" : "/hot-topics"}>
+          <a className="ds-btn ds-btn-secondary" href={isGithub ? "/hot-topics#github" : "/hot-topics"}>
             {isGithub ? `See all ${github.length} on GitHub` : `See all ${hot.length} hot topics`}
           </a>
         </div>
@@ -267,7 +273,7 @@ export function TopicMap({ topics }: { topics: HotTopic[] }) {
             </button>
           ))}
         </div>
-        <p className="tc-measure">▲ more or ▼ fewer than the week before</p>
+        <p className="tc-measure">+ or − is the change from the week before</p>
       </div>
       <div className="tc-map-head" aria-hidden="true">
         <span>Topic</span>
@@ -291,10 +297,12 @@ export function TopicMap({ topics }: { topics: HotTopic[] }) {
                 className="tc-cell"
                 title={`${name}: ${topic[key][0]} ${unit}, ${topic[key][1]} the week before`}
               >
-                <Bubble now={topic[key][0]} max={largest(topics, key)} />
                 <span className="tc-value">
                   {topic[key][0] || "–"}
-                  <small aria-hidden="true">{arrow(topic[key])}</small>
+                  <small aria-hidden="true">{change(topic[key])}</small>
+                </span>
+                <span className="tc-meter" aria-hidden="true">
+                  <i style={width(topic[key][0], largest(topics, key))} />
                 </span>
                 <span className="visually-hidden">{` ${name} ${unit}, ${topic[key][1]} the week before`}</span>
               </span>
