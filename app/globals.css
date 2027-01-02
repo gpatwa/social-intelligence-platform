@@ -2140,6 +2140,12 @@ button.ds-btn {
   color: #c9d4ee;
 }
 
+.ds-hero-dark > .ds-lede strong {
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .ds-hero-dark + .ds-section {
   border-top: 0;
 }
