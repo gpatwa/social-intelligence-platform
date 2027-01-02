@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "../site-header";
 import { SiteFooter } from "../site-footer";
-import { HeroBars } from "../hero-bars";
 import { formatSnapshotDate } from "../data/evidence-snapshot";
 import { githubStarsAsOf, githubTopics, githubTopicsWeek } from "../data/github-topics";
 import { hotTopics, hotTopicsWeek } from "../data/hot-topics";
@@ -24,7 +23,6 @@ export default function HotTopics() {
       <SiteHeader page="hot-topics" />
       <main id="main" tabIndex={-1}>
         <section className="ds-hero ds-hero-band">
-          <HeroBars />
           <h1>Hot topics in AI</h1>
           <p className="ds-lede">
             <strong>{hotTopicsWeek}.</strong> See where each topic is hot. Open one for the sources and an idea to write about.

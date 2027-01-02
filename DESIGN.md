@@ -17,7 +17,7 @@ Three tests for every section:
    or table, before any paragraph?
 2. **Sourced.** Does every figure say when it was measured and where it came from?
 3. **Nothing to decode.** Is there any ornament, slogan or label that carries no data? Remove it.
-   The one exception is the hero bars (see Components).
+   The one exception is the liquid background (see Components).
 
 ## Voice and copy
 
@@ -37,17 +37,15 @@ Three tests for every section:
 
 ## Colors
 
-White, warm gray and ink, plus a separate chart palette. No blue and no brand color. Light theme only for now.
+White and ink over a light peach and lilac background, plus a separate chart palette. No blue. Light theme only for now.
 
 ### Surface and text
 | Token | Hex | Use |
 |---|---|---|
 | `--page` | `#FFFFFF` | Page background |
-| `--band` | `#F2F2F0` | Light gray hero on `/` and `/hot-topics` |
-| `--band-bar` | `#E6E6E3` | The hero bars, on `--band` only |
 | `--ink` | `#121212` | Footer and primary buttons |
 | `--bg` | `#FFFFFF` | Header, cards and charts. Charts always sit on white |
-| `--bg-subtle` | `#F5F5F4` | Tinted section, table header, code, hover rows |
+| `--bg-subtle` | `#F7F5F3` | Tinted section, table header, code, hover rows |
 | `--border` | `#E5E5E3` | All dividers, card and table borders |
 | `--border-strong` | `#C9C9C6` | Input borders, secondary buttons |
 | `--text` | `#121212` | Headings and body |
@@ -61,8 +59,8 @@ White, warm gray and ink, plus a separate chart palette. No blue and no brand co
 | `--accent-hover` | `#3D3D3A` | Hover and pressed |
 | `--accent-subtle` | `#F2F2F0` | Selected row, idea box, status chip |
 
-The only color on a page belongs to a source or a status. Controls, links, the hero and the footer are
-white, gray or ink, so the charts stand out. The owner rejected a blue hero; do not bring one back.
+Strong color belongs only to a source or a status. Controls, links and the footer are white, gray or ink, so the
+charts stand out from the pale background. The owner rejected a blue hero; do not bring one back.
 
 ### Semantic (status only)
 | Token | Hex | Use |
@@ -117,8 +115,8 @@ idea box is the source color at 4 to 5%. Ink stays for controls, links and "All"
 - Container: 1200px max, 24px side padding (16px under 640px).
 - Grid: 12 columns, 24px gutter. KPI strips use 4 equal columns (2 on tablet, 1 on mobile).
 - Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64, 96. Sections have 88px above and below (56px mobile).
-- Sections are separated by a 1px `--border` rule. Full-width color is kept for three places: the gray hero,
-  one `--bg-subtle` section on the home page, and the ink footer.
+- Sections are separated by a 1px `--border` rule. Full-width color is kept for three places: the liquid background,
+  one tinted section on the home page, and the ink footer.
 - On `/how-it-works` and for the method on `/hot-topics`, the heading sits on the left and the content beside it
   (`.ds-section-split`), stacked below 1000px.
 - Order on the home page: hero with a tab for each source, the top three topics as a chart and the picked
@@ -129,16 +127,21 @@ idea box is the source color at 4 to 5%. Ink stays for controls, links and "All"
 ## Elevation and shape
 
 - Depth comes from 1px borders. Shadows only on menus and on the one panel that hangs over the
-  hero's lower edge (`--lift`).
+  liquid background (`--lift`).
 - Radius: 14px for the hero panel; 8px for buttons; 6px for cards and inputs; 4px for chips; 0 for tables inside a card.
-- No gradients, glows, blurs, noise textures, glass effects or background illustrations.
+- No gradients, glows, blurs, noise textures, glass effects or background illustrations, other than the liquid
+  background and the sticky header, which is translucent over it.
 
 ## Components
 
-### Hero (`.ds-hero-band`, `app/hero-bars.tsx`)
-Light gray, full width. Headline and one line on the left; the logo's rising bars, drawn large, on the right. The main chart
-sits in a white panel that hangs 180px below the gray. The bars are the only brand graphic on the site, show no data,
-are hidden from screen readers and are left out on phones.
+### Liquid background (`public/liquid.webp`)
+Soft, flowing folds in cream, peach and lilac behind the top of every page (1100px on `/` and `/hot-topics`, 620px elsewhere), fading to white, and behind the
+one tinted home page section. It shows no data. It drifts slowly and stays still for people who ask for reduced motion.
+Keep it pale: muted text on its darkest point must stay at 4.5:1 or better. Do not add a second pattern or put it
+behind a chart; charts sit on white.
+
+### Hero (`.ds-hero-band`)
+Headline and one line on the left, straight on the liquid background. The main chart sits below in a raised white panel.
 
 ### Footer
 Ink, full width: brand and one sentence, then Topics, About and Legal links, then the source link.
@@ -189,7 +192,7 @@ action right. Mobile: menu button with 44px target.
 - Focus ring: 2px `--accent` outline with 2px offset on every interactive element.
 - Touch targets 44px minimum. Skip link to main content.
 - Charts have a text equivalent (a caption with the top values, or the table beside them).
-- Respect `prefers-reduced-motion`; there is no decorative motion anyway.
+- Respect `prefers-reduced-motion`; the liquid background is the only decorative motion.
 
 ## Don'ts (the patterns that make a page look generated)
 

@@ -99,6 +99,7 @@ export default function RootLayout({
             }),
           }}
         />
+        <div className="liquid" aria-hidden="true" />
         {children}
       </body>
     </html>

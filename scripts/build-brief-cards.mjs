@@ -5,6 +5,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createElement as h } from "react";
+import sharp from "sharp";
 import { ImageResponse } from "next/dist/compiled/@vercel/og/index.node.js";
 import { runnerImport } from "vite";
 
@@ -23,8 +24,6 @@ const color = {
   track: "#F2F2F0",
   accent: "#121212",
   quiet: "#C9C9C6",
-  band: "#F2F2F0",
-  bandBar: "#E6E6E3",
 };
 const font = (weight) =>
   readFile(
@@ -142,20 +141,30 @@ function hotCard() {
   );
 }
 
+// The card renderer cannot read WebP.
+const liquid = await sharp(fileURLToPath(new URL("public/liquid.webp", root)))
+  .resize(1200, 630, { fit: "cover", position: "top" })
+  .png()
+  .toBuffer();
+
 function siteCard() {
-  const bar = (height) => box({ width: 118, height, backgroundColor: color.bandBar });
   return box(
     {
       width: "100%",
       height: "100%",
       flexDirection: "column",
       justifyContent: "space-between",
-      backgroundColor: color.band,
+      backgroundColor: "#FFFFFF",
       color: color.text,
       fontFamily: "Schibsted Grotesk",
       padding: "60px 64px",
     },
-    box({ position: "absolute", right: 0, bottom: 0, alignItems: "flex-end", gap: 22 }, bar(210), bar(340), bar(480), bar(630)),
+    h("img", {
+      src: `data:image/png;base64,${liquid.toString("base64")}`,
+      width: 1200,
+      height: 630,
+      style: { position: "absolute", left: 0, top: 0 },
+    }),
     box({ alignItems: "center", gap: 14, fontSize: 30, fontWeight: 600 }, logo(), "Social Intelligence"),
     box(
       { flexDirection: "column", gap: 24 },

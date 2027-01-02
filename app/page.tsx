@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
-import { HeroBars } from "./hero-bars";
 import { githubTopics } from "./data/github-topics";
 import { hotTopics, hotTopicsPath, hotTopicsWeek } from "./data/hot-topics";
 import { TopTopics } from "./topic-charts";
@@ -28,7 +27,6 @@ export default function Home() {
       <SiteHeader page="home" />
       <main id="main" tabIndex={-1}>
         <section className="ds-hero ds-hero-band" id="top">
-          <HeroBars />
           <h1>Know what AI builders are talking about before you write</h1>
           <p className="ds-lede">
             What is hot in AI, <strong>{`week of ${hotTopicsWeek}`}</strong>. Pick a source, then a topic.
