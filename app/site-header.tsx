@@ -1,18 +1,6 @@
 import Link from "next/link";
+import { BrandLink } from "./brand-link";
 import { SiteNav, type SitePage } from "./site-nav";
-
-export function BrandLink() {
-  return (
-    <Link className="brand" href="/" aria-label="Social Intelligence home">
-      <span className="brand-mark" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
-      <b>Social Intelligence</b>
-    </Link>
-  );
-}
 
 export function SiteHeader({ page }: { page: SitePage }) {
   return (

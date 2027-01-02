@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
-    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/schibsted-grotesk": "5.3.1",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
@@ -33,6 +33,7 @@
     "eslint": "9.39.4",
     "eslint-config-next": "^16.4.2",
     "react-server-dom-webpack": "19.2.6",
+    "sharp": "0.35.5",
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
     "vinext": "0.0.50",

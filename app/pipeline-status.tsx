@@ -86,7 +86,7 @@ export function PipelineStatusPanel() {
       : `Latest run did not succeed: ${completedLabel}`;
 
   return (
-    <section className="ds-section" id="status" aria-labelledby="status-title">
+    <section className="ds-section ds-section-split" id="status" aria-labelledby="status-title">
       <h2 id="status-title">Pipeline status</h2>
 
       <div className="ds-status-strip">

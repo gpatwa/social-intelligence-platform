@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BrandLink } from "./site-header";
+import { BrandLink } from "./brand-link";
 
 export function PolicyLayout({ title, eyebrow, updated, children }: { title: string; eyebrow: string; updated: string; children: React.ReactNode }) {
   return <main className="policy-page">

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Schibsted_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 
-const plexSans = IBM_Plex_Sans({
+const sans = Schibsted_Grotesk({
   variable: "--font-sans",
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
 });
 
@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
     requestHeaders.get("x-forwarded-proto") ??
     (host.startsWith("localhost") ? "http" : "https");
   const origin = `${protocol}://${host}`;
-  const socialImage = `${origin}/og-agent-stack.png`;
+  const socialImage = `${origin}/og/site.png`;
 
   const isCanonicalHost = host === new URL(canonicalOrigin).host;
 
@@ -58,7 +58,7 @@ export async function generateMetadata(): Promise<Metadata> {
           url: socialImage,
           width: 1200,
           height: 630,
-          alt: "Enterprise AI Builder Intelligence — from business outcome to governed agent stack",
+          alt: "Know what AI builders are talking about before you write",
         },
       ],
     },
@@ -78,7 +78,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${plexSans.variable} ${plexMono.variable}`}>
+      <body className={`${sans.variable} ${plexMono.variable}`}>
         {/* React moves this into <head>. Page metadata would replace a metadata "alternates" entry. */}
         <link
           rel="alternate"
@@ -99,6 +99,7 @@ export default function RootLayout({
             }),
           }}
         />
+        <div className="liquid" aria-hidden="true" />
         {children}
       </body>
     </html>

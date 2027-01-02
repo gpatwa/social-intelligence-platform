@@ -47,3 +47,4 @@ __pycache__/
 # share images, drawn on every build
 /public/og/brief/
 /public/og/hot-topics.png
+/public/og/site.png
