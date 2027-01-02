@@ -1,0 +1,238 @@
+[
+  {
+    "id": "claude-checks",
+    "name": "Checking what Claude Desktop ran on your computer",
+    "summary": "Scripts and evidence about Claude Desktop's hidden device checks.",
+    "match": [
+      "umber.?finch",
+      "claude-sift",
+      "claude.*风控"
+    ]
+  },
+  {
+    "id": "blood",
+    "name": "Tools rewritten in Blood",
+    "summary": "Browsers, media players and AI engines rebuilt in a new programming language to be small and fast.",
+    "match": [
+      "in blood\\b",
+      "\\bblood[- ](language|browser|web|phone)",
+      "for blood\\b",
+      "\\.blood\\b",
+      "rebuilt in blood"
+    ],
+    "exclude": [
+      "skydive"
+    ]
+  },
+  {
+    "id": "skydive-alternatives",
+    "name": "Open-source versions of ChatGPT Skydive",
+    "summary": "Free apps that let you talk to your computer or phone while an agent clicks for you.",
+    "match": [
+      "skydive",
+      "opensky",
+      "deskdive",
+      "stardive",
+      "anydive",
+      "divemakeup",
+      "wingsuit",
+      "joyride",
+      "localdive",
+      "buadive",
+      "voicedive",
+      "qwendive"
+    ]
+  },
+  {
+    "id": "computer-use",
+    "name": "Agents that operate your computer or phone",
+    "summary": "Tools that let an agent see the screen, click and type.",
+    "match": [
+      "computer.?use",
+      "browser.?use",
+      "control apps",
+      "talk to your pc",
+      "agents? a real phone",
+      "operates an iphone",
+      "robot-use"
+    ],
+    "exclude": [
+      "skydive"
+    ]
+  },
+  {
+    "id": "ai-3d",
+    "name": "3D and animation made with AI agents",
+    "summary": "Engines, skills and tools that let an agent build 3D scenes and characters.",
+    "match": [
+      "(ai|agents?|claude|opus|text|image|skill|从一句话|编程助手).*(\\b3d\\b|blender|hd-2d|animation|角色|motion graphics|2\\.5d)",
+      "(\\b3d\\b|blender|animation).*(\\bai\\b|agents?|claude|opus|text-to)"
+    ],
+    "exclude": [
+      "exercise",
+      "desktop pet",
+      "伴宠",
+      "life, digital evolution",
+      "final fantasy",
+      "denoising",
+      "muscle figure",
+      "does not exist, drawn",
+      "talking.head",
+      "wiring"
+    ]
+  },
+  {
+    "id": "local-inference",
+    "name": "Running AI models on your own hardware",
+    "summary": "Fast engines for running open models on a Mac, one graphics card or a phone.",
+    "match": [
+      "inference (engine|and serving)",
+      "\\binference\\b.*(cuda|metal|rust)",
+      "runs? an llm",
+      "gguf",
+      "runs on your macbook",
+      "on your own computer",
+      "fully local"
+    ],
+    "exclude": [
+      "skydive"
+    ]
+  },
+  {
+    "id": "coding-agent-apps",
+    "name": "Apps for running coding agents",
+    "summary": "Desktop and phone apps for running Claude Code, Codex and other agents side by side.",
+    "match": [
+      "(agent|harness).*(gui|desktop|workspace|from your phone|any computer|fleet)",
+      "fleet of bots",
+      "always-on ai bots",
+      "agent-ide",
+      "control claude code",
+      "harness in your pocket",
+      "agentic workspace",
+      "coding agent harness",
+      "ai desktop"
+    ],
+    "exclude": [
+      "skydive",
+      "penetration"
+    ]
+  },
+  {
+    "id": "agent-skills",
+    "name": "Ready-made skills for coding agents",
+    "summary": "Add-ons that teach Claude Code or Codex one job, such as pricing, diagrams or web design.",
+    "match": [
+      "\\bskills?\\b"
+    ],
+    "exclude": [
+      "penetration",
+      "arsenal",
+      "free ai"
+    ]
+  },
+  {
+    "id": "ai-voice",
+    "name": "AI voice and dictation",
+    "summary": "Dictation, voice cloning and talking characters.",
+    "match": [
+      "dictation",
+      "voice (cloning|model|assistant|dictation|sample)",
+      "\\bvoice\\b.*\\bai\\b",
+      "音色复刻",
+      "talk with a character",
+      "\\btts\\b",
+      "speech synthesi"
+    ],
+    "exclude": [
+      "skydive"
+    ]
+  },
+  {
+    "id": "ai-security",
+    "name": "AI agents for security testing",
+    "summary": "Agents that test systems for weaknesses, and defences against them.",
+    "match": [
+      "pentest",
+      "penetration.testing",
+      "hacking agent",
+      "vulnerability research",
+      "artex"
+    ]
+  },
+  {
+    "id": "rattle-projects",
+    "name": "Projects built in Rattle",
+    "summary": "Early software written in Anthropic's new language.",
+    "match": [
+      "\\brattle\\b"
+    ],
+    "exclude": [
+      "anthropics/rattle"
+    ]
+  },
+  {
+    "id": "ai-writing",
+    "name": "Spotting and fixing AI-sounding text",
+    "summary": "Tools that flag AI clichés or rewrite text to hide AI use.",
+    "match": [
+      "ai clich",
+      "aigc rate",
+      "anti-slop",
+      "\\bslop"
+    ]
+  },
+  {
+    "id": "ai-video",
+    "name": "Making video with AI",
+    "summary": "Editors and skills that turn text into finished video.",
+    "match": [
+      "ai video",
+      "text to vertical video",
+      "short films",
+      "video.*(ai|agent)",
+      "explainer-video"
+    ],
+    "exclude": [
+      "skydive"
+    ]
+  },
+  {
+    "id": "mcp",
+    "name": "MCP servers and connectors",
+    "summary": "Tools that connect models to other apps and data.",
+    "match": [
+      "\\bmcp\\b",
+      "context protocol"
+    ],
+    "exclude": [
+      "skydive",
+      "pre-training",
+      "trading api"
+    ]
+  },
+  {
+    "id": "agent-governance",
+    "name": "Agent governance and access control",
+    "summary": "Permissions, identity and oversight for agents.",
+    "match": [
+      "governance",
+      "\\brbac\\b",
+      "guardrails",
+      "agent.*permission"
+    ]
+  },
+  {
+    "id": "agent-evals",
+    "name": "Evals",
+    "summary": "Tests that score how well an agent does its job.",
+    "match": [
+      "\\bevals?\\b",
+      "evaluation (toolkit|framework)",
+      "benchmark"
+    ],
+    "exclude": [
+      "jepa"
+    ]
+  }
+]

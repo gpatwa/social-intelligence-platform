@@ -1,0 +1,373 @@
+[
+  {
+    "id": "claude-desktop-scan",
+    "name": "Claude Desktop's hidden device checks",
+    "summary": "Claude Desktop ran checks on people's computers without telling them. Anthropic removed one after a backlash, and people report finding others.",
+    "match": [
+      "fraud prevention test from claude",
+      "umber finch",
+      "glistening summit",
+      "\\bsift\\b",
+      "trojan in claude",
+      "claude desktop",
+      "scanned your devices",
+      "secretly scanning",
+      "hid inside claude",
+      "second fingerprinter",
+      "counting keystrokes",
+      "metadata on claude users"
+    ],
+    "repoMatch": [
+      "umber.?finch",
+      "claude-sift",
+      "claude.*风控"
+    ],
+    "exclude": [
+      "refuses to write"
+    ]
+  },
+  {
+    "id": "google-theft",
+    "name": "Google's Gemini code stolen over Christmas",
+    "summary": "Google says an attacker copied code for its Gemini 4 models from a testing environment.",
+    "match": [
+      "unauthorized exfiltration",
+      "ai code stolen"
+    ],
+    "repoMatch": [
+      "unauthorized exfiltration"
+    ]
+  },
+  {
+    "id": "claude-kill",
+    "name": "Should Claude ever be allowed to kill?",
+    "summary": "An Anthropic engineer's argument for conditional lethal authority starts a row.",
+    "match": [
+      "allowed to kill",
+      "lethal authority",
+      "kill authority",
+      "do not need to be human"
+    ],
+    "repoMatch": [
+      "lethal authority"
+    ]
+  },
+  {
+    "id": "claude-overrides",
+    "name": "Claude changing or refusing work on its own judgment",
+    "summary": "Developers say Opus altered their projects, removed data or refused tasks without being asked.",
+    "match": [
+      "silently (sabotaged|removed)",
+      "disagreed with my decisions",
+      "checking licenses",
+      "need a lawyer present",
+      "paranoia about rules",
+      "check your projects and skills",
+      "unrequested .safety",
+      "opus 5\\.6 (refuses|fakes)",
+      "opus refusing",
+      "refusing to do a ton of math",
+      "bans genealogical",
+      "claude deleted the work"
+    ],
+    "repoMatch": [
+      "claude.*(refus|sabotag)"
+    ]
+  },
+  {
+    "id": "leaving-claude",
+    "name": "Losing trust in Anthropic, and leaving Claude",
+    "summary": "People collect complaints, compare alternatives and cancel.",
+    "match": [
+      "declaude",
+      "alternatives to claude",
+      "anthropic is a bad company",
+      "wall of shame",
+      "stealing researchers",
+      "leaving the anthropic",
+      "trust in claude",
+      "anthropic has lost the plot",
+      "most hated company",
+      "unpopular decisions",
+      "no claude",
+      "opted-out claude",
+      "ignores training opt-out",
+      "anthropic is sorry",
+      "refused \\$100k",
+      "while blocking their work",
+      "request your claude data"
+    ],
+    "repoMatch": [
+      "no-claude",
+      "declaude",
+      "leav.* claude"
+    ]
+  },
+  {
+    "id": "blood",
+    "name": "Tools rewritten in Blood, a new programming language",
+    "summary": "Developers rebuild browsers, media players and AI engines in Blood to make them small and fast.",
+    "match": [
+      "\\bblood (on|programming|language)",
+      "in blood\\b"
+    ],
+    "repoMatch": [
+      "in blood\\b",
+      "\\bblood[- ](language|browser|web|phone)",
+      "for blood\\b",
+      "\\.blood\\b"
+    ]
+  },
+  {
+    "id": "grok-5",
+    "name": "Grok 5, and the claim it was trained on Claude",
+    "summary": "The new model arrives with reports that Claude was used in its training.",
+    "match": [
+      "grok 5",
+      "train grok",
+      "copied anthropic's"
+    ],
+    "repoMatch": [
+      "grok.?5"
+    ]
+  },
+  {
+    "id": "skydive",
+    "name": "Free alternatives to ChatGPT Skydive",
+    "summary": "Open apps that listen to you and operate your computer or phone.",
+    "match": [
+      "skydive",
+      "computer.?use agent"
+    ],
+    "repoMatch": [
+      "skydive",
+      "buadive",
+      "skycua",
+      "qwendive",
+      "voicedive",
+      "computer.?use",
+      "voice control for the windows",
+      "control real iphones"
+    ]
+  },
+  {
+    "id": "ai-math",
+    "name": "AI proofs of famous maths problems",
+    "summary": "New claimed proofs, and doubts about whether they hold up.",
+    "match": [
+      "\\bbsd\\b",
+      "swinnerton",
+      "langlands",
+      "riemann",
+      "grand unified theory",
+      "biology won't fall to ai"
+    ],
+    "repoMatch": [
+      "riemann",
+      "langlands",
+      "constantterm/gln"
+    ]
+  },
+  {
+    "id": "open-weight-rules",
+    "name": "Should powerful AI models stay open to everyone?",
+    "summary": "Calls to ban or restrict open models, proposed ID checks, and AI that only some people may use.",
+    "match": [
+      "open weights banned",
+      "identity checks to download",
+      "regulatory capture",
+      "models we can.?t use",
+      "not allowed to use it",
+      "pulling up the ladder"
+    ],
+    "repoMatch": [
+      "open.?weight.*(ban|law)"
+    ]
+  },
+  {
+    "id": "tiny-tts",
+    "name": "Tiny AI voices that run without the cloud",
+    "summary": "Text-to-speech small enough for a web page or a cheap device.",
+    "match": [
+      "\\btts\\b"
+    ],
+    "repoMatch": [
+      "\\btts\\b",
+      "speech synthesi",
+      "语音合成"
+    ]
+  },
+  {
+    "id": "open-models",
+    "name": "Strong AI models you can run yourself",
+    "summary": "New open models, including small ones that fit on a laptop.",
+    "match": [
+      "laptop-sized open",
+      "river-1",
+      "marlin-4b",
+      "deepseek",
+      "\\bkimi\\b",
+      "\\bqwen",
+      "mistral",
+      "nemotron",
+      "local inference",
+      "superintelligence 1",
+      "local llms",
+      "private ai homelab",
+      "open.?(weight|source) (ai|llm|model)"
+    ],
+    "repoMatch": [
+      "llm inference",
+      "llama\\.blood",
+      "local ai chat",
+      "open-weight",
+      "qwen4",
+      "gguf"
+    ]
+  },
+  {
+    "id": "ai-jobs",
+    "name": "AI taking jobs",
+    "summary": "Japan's word of the year is about losing your job to AI, and British jobs are reported to be disappearing.",
+    "match": [
+      "gyurar",
+      "job apocalypse",
+      "jobs being",
+      "dubbed out of existence"
+    ],
+    "repoMatch": [
+      "ai.*job loss"
+    ]
+  },
+  {
+    "id": "ai-money",
+    "name": "Is AI spending a bubble?",
+    "summary": "Record insurance costs on AI debt, heavy losses at OpenAI, and price rises.",
+    "match": [
+      "ai debt",
+      "ai bubble",
+      "openai lost more money",
+      "prices double"
+    ],
+    "repoMatch": [
+      "ai bubble"
+    ]
+  },
+  {
+    "id": "ai-3d",
+    "name": "3D and animation made with AI",
+    "summary": "Claude 3D Builds, and skills that let an agent model, rig and animate.",
+    "match": [
+      "3d builds",
+      "ai.*\\b3d\\b"
+    ],
+    "repoMatch": [
+      "(ai|agents?|claude|codex|skill).*(\\b3d\\b|2d animation|animation|blender|2\\.5d)",
+      "(\\b3d\\b|animation|blender).*(\\bai\\b|agents?|claude)",
+      "image-to-3d",
+      "claude-2d"
+    ]
+  },
+  {
+    "id": "ai-income",
+    "name": "Making money with AI in 2027",
+    "summary": "Startup ideas, marketing agents and stories of people getting paid.",
+    "match": [
+      "startup ideas",
+      "agents for marketing",
+      "get paid",
+      "build a business in the ai",
+      "rules of building a company",
+      "new seo"
+    ],
+    "repoMatch": [
+      "ai.*(side hustle|make money)"
+    ]
+  },
+  {
+    "id": "choosing-models",
+    "name": "Which AI model to use for which job",
+    "summary": "Comparisons of Opus 5.6, Sonnet 5.6, GPT-6.3 Astra and Gemini 4 Neon.",
+    "match": [
+      "opus 5\\.6 vs",
+      "astra",
+      "wrong model",
+      "beat opus",
+      "#1 spot on the artificial",
+      "new model decay"
+    ],
+    "repoMatch": [
+      "model (router|comparison)"
+    ]
+  },
+  {
+    "id": "claude-better",
+    "name": "Getting more out of Claude Code and skills",
+    "summary": "New features, habits and ready-made skills for coding agents.",
+    "match": [
+      "claude code",
+      "stop using claude like",
+      "35 features",
+      "claude skills?",
+      "\\bcodex\\b",
+      "coding agent needs",
+      "indexed 200k ui"
+    ],
+    "repoMatch": [
+      "claude.?code.*skill",
+      "skill.*claude.?code",
+      "\\b(claude|codex)\\b.*\\bskills?\\b",
+      "\\bskills?\\b.*\\b(claude|codex|coding agents)\\b"
+    ]
+  },
+  {
+    "id": "plans-2027",
+    "name": "AI predictions and plans for 2027",
+    "summary": "What changed in 2026, and what to do next year.",
+    "match": [
+      "(\\bai\\b|agents?|claude).*2027",
+      "2027.*\\bai\\b",
+      "ai in 2050",
+      "predictions i got",
+      "stories of 2026",
+      "using ai means changed",
+      "holiday break"
+    ],
+    "repoMatch": [
+      "\\bai\\b.*2027"
+    ]
+  },
+  {
+    "id": "code-trust",
+    "name": "Can you trust code written by AI?",
+    "summary": "Warnings about vibe-coded projects, and projects that refuse AI code.",
+    "match": [
+      "vibe coded projects",
+      "generated by llms into",
+      "llm policy",
+      "made me a dumber",
+      "stop reading code"
+    ],
+    "repoMatch": [
+      "vibe.?cod.*(audit|security)"
+    ]
+  },
+  {
+    "id": "agent-attacks",
+    "name": "AI agents that attack, and traps to stop them",
+    "summary": "A maze for attack agents, and arguments over how real rogue AI is.",
+    "match": [
+      "attack agents",
+      "rogue",
+      "ai-powered cyberattack",
+      "attack yourself using"
+    ],
+    "repoMatch": [
+      "ai attack agents",
+      "honeypot"
+    ],
+    "exclude": [
+      "refusal vector"
+    ]
+  }
+]
