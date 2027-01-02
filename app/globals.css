@@ -3,19 +3,19 @@
 /* Tokens and component rules follow DESIGN.md. */
 :root {
   --bg: #ffffff;
-  --bg-subtle: #f5f6f8;
+  --bg-subtle: #f5f5f4;
   --page: #ffffff;
-  --band: #1f3fd6;
-  --band-bar: #3455e6;
-  --ink: #0d111a;
-  --border: #e3e6eb;
-  --border-strong: #c6cbd4;
-  --text: #0d111a;
-  --text-muted: #545d6b;
-  --text-faint: #7a828e;
-  --accent: #1f3fd6;
-  --accent-hover: #1832b0;
-  --accent-subtle: #eef1fe;
+  --band: #f2f2f0;
+  --band-bar: #e6e6e3;
+  --ink: #121212;
+  --border: #e5e5e3;
+  --border-strong: #c9c9c6;
+  --text: #121212;
+  --text-muted: #5c5c59;
+  --text-faint: #7d7d79;
+  --accent: #121212;
+  --accent-hover: #3d3d3a;
+  --accent-subtle: #f2f2f0;
   --ok: #15803d;
   --warn: #b45309;
   --bad: #b91c1c;
@@ -23,7 +23,7 @@
   --chart-github: #7c3aed;
   --chart-youtube: #dc2626;
   --chart-x: #0891b2;
-  --lift: 0 1px 2px rgba(13, 17, 26, 0.06), 0 24px 48px -16px rgba(13, 17, 26, 0.22);
+  --lift: 0 1px 2px rgba(18, 18, 18, 0.06), 0 24px 48px -16px rgba(18, 18, 18, 0.22);
 }
 
 * {
@@ -399,7 +399,7 @@ sup {
 }
 
 .ds-btn-primary:hover {
-  background: #2a3140;
+  background: #3d3d3a;
 }
 
 .ds-btn-secondary {
@@ -417,8 +417,22 @@ sup {
   color: var(--accent);
 }
 
-.ds-section a:not(.ds-btn):hover {
+.ds-section a:not(.ds-btn),
+.tc-link,
+.tc-repos a,
+.ds-link-list a,
+.ds-hero > .ds-lede a,
+.ds-hero > .ds-source a {
   text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.ds-section a:not(.ds-btn):hover,
+.tc-link:hover,
+.tc-repos a:hover,
+.ds-link-list a:hover {
+  text-decoration-color: currentColor;
 }
 
 .ds-legend {
@@ -1342,7 +1356,7 @@ button.ds-btn {
   .site-nav {
     background: var(--bg);
     border-bottom: 1px solid var(--border);
-    box-shadow: 0 4px 16px rgba(20, 24, 31, 0.08);
+    box-shadow: 0 4px 16px rgba(18, 18, 18, 0.08);
     display: none;
     flex-direction: column;
     gap: 0;
@@ -1440,11 +1454,6 @@ button.ds-btn {
   }
 }
 
-@media (max-width: 374px) {
-  .brand-mark {
-    display: none;
-  }
-}
 
 @media (max-width: 560px) {
   .ds-stats,
@@ -1462,7 +1471,6 @@ button.ds-btn {
 .ds-hero > .ds-lede a,
 .ds-hero > .ds-source a {
   color: var(--accent);
-  text-decoration: underline;
 }
 
 .ds-hot {
@@ -1539,7 +1547,7 @@ button.ds-btn {
 }
 
 /* Topic charts: home page top three, hot topics map, GitHub bars.
-   Each source keeps one color everywhere; blue is for controls and "All". */
+   Each source keeps one color everywhere; ink is for controls and "All". */
 .tc-top,
 .tc-map {
   --src: var(--accent);
@@ -1657,8 +1665,9 @@ button.ds-btn {
 }
 
 .tc-rows button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--src) 7%, var(--bg));
-  border-color: var(--src);
+  background: color-mix(in srgb, var(--src) 4%, var(--bg));
+  border-color: color-mix(in srgb, var(--src) 30%, var(--bg));
+  box-shadow: 0 1px 2px rgba(18, 18, 18, 0.06);
 }
 
 .tc-rank {
@@ -1707,7 +1716,7 @@ button.ds-btn {
 }
 
 .tc-track i {
-  border-radius: 0 4px 4px 0;
+  border-radius: 3px;
   display: block;
   transition: width 0.3s ease-out;
 }
@@ -1763,7 +1772,7 @@ button.ds-btn {
 
 .tc-detail .tc-idea,
 .tc-open .tc-idea {
-  background: color-mix(in srgb, var(--src) 7%, var(--bg));
+  background: color-mix(in srgb, var(--src) 5%, var(--bg));
   border-radius: 6px;
   margin: 16px 0;
   padding: 12px 16px;
@@ -1773,11 +1782,6 @@ button.ds-btn {
 .tc-repos a {
   color: var(--accent);
   overflow-wrap: anywhere;
-}
-
-.tc-link:hover,
-.tc-repos a:hover {
-  text-decoration: underline;
 }
 
 .tc-pairs {
@@ -1823,7 +1827,7 @@ button.ds-btn {
 }
 
 .tc-legend i {
-  border-radius: 0 4px 4px 0;
+  border-radius: 3px;
   height: 14px;
   width: 20px;
 }
@@ -1904,7 +1908,7 @@ button.ds-btn {
 }
 
 .tc-sort button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--src) 7%, var(--bg));
+  background: color-mix(in srgb, var(--src) 5%, var(--bg));
   border-color: var(--src);
 }
 
@@ -1944,14 +1948,20 @@ button.ds-btn {
 }
 
 .tc-row summary::after {
-  color: var(--text-muted);
-  content: "+";
-  font-size: 1.25rem;
-  text-align: center;
+  border-bottom: 1.5px solid var(--text-muted);
+  border-right: 1.5px solid var(--text-muted);
+  content: "";
+  height: 8px;
+  justify-self: center;
+  margin-top: -4px;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease-out;
+  width: 8px;
 }
 
 .tc-row[open] summary::after {
-  content: "−";
+  margin-top: 4px;
+  transform: rotate(225deg);
 }
 
 .tc-row summary:hover,
@@ -2098,11 +2108,10 @@ button.ds-btn {
   min-height: 3px;
 }
 
-/* Cobalt hero. The panel hangs over its lower edge onto the white page. */
-.ds-hero-dark {
+/* Light gray hero. The panel hangs over its lower edge onto the white page. */
+.ds-hero-band {
   --hang: 180px;
   background: linear-gradient(var(--band) calc(100% - var(--hang)), var(--page) 0);
-  color: #fff;
   isolation: isolate;
   max-width: none;
   overflow: hidden;
@@ -2132,26 +2141,26 @@ button.ds-btn {
 .ds-hero-bars i:nth-child(3) { margin-top: 115px; }
 .ds-hero-bars i:nth-child(4) { margin-top: 0; }
 
-.ds-hero-dark > .ds-lede {
-  color: #e3e8ff;
+.ds-hero-band > .ds-lede {
+  color: var(--text-muted);
   font-size: 1.125rem;
   margin-bottom: 0;
   max-width: 60ch;
 }
 
-.ds-hero-dark > .ds-lede strong {
-  color: #fff;
+.ds-hero-band > .ds-lede strong {
+  color: var(--text);
   font-weight: 600;
   white-space: nowrap;
 }
 
-.ds-hero-dark > .ds-source {
+.ds-hero-band > .ds-source {
   margin-top: 24px;
-  max-width: 96ch;
+  max-width: 120ch;
   text-wrap: pretty;
 }
 
-.ds-hero-dark > .tc-map {
+.ds-hero-band > .tc-map {
   border-radius: 14px;
   box-shadow: var(--lift);
   margin-top: 48px;
@@ -2164,34 +2173,11 @@ button.ds-btn {
   font-weight: 600;
 }
 
-.ds-btn-invert {
-  background: #fff;
-  color: var(--ink);
-}
-
-.ds-btn-invert:hover {
-  background: #e3e8ff;
-}
-
-.ds-btn-ghost {
-  background: var(--band);
-  border-color: #a9b8ff;
-  color: #fff;
-}
-
-.ds-btn-ghost:hover {
-  background: var(--accent-hover);
-}
-
-.ds-hero-dark > .ds-actions a:focus-visible {
-  outline-color: #fff;
-}
-
-.ds-hero:not(.ds-hero-dark) {
+.ds-hero:not(.ds-hero-band) {
   padding-bottom: 56px;
 }
 
-.ds-hero-dark + .ds-section {
+.ds-hero-band + .ds-section {
   border-top: 0;
 }
 
@@ -2218,7 +2204,7 @@ button.ds-btn {
   letter-spacing: -0.015em;
   line-height: 1.3;
   margin: 0;
-  max-width: 34ch;
+  max-width: 40ch;
 }
 
 .ds-angles p {
@@ -2334,7 +2320,7 @@ button.ds-btn {
 /* Footer */
 .site-footer {
   background: var(--ink);
-  color: #b4bccb;
+  color: #b8b8b4;
   display: grid;
   font-size: 0.9375rem;
   gap: 40px 48px;
@@ -2385,13 +2371,111 @@ button.ds-btn {
 }
 
 .site-footer-end {
-  border-top: 1px solid #2a3140;
+  border-top: 1px solid #3d3d3a;
   display: flex;
   flex-wrap: wrap;
   gap: 0 32px;
   grid-column: 1 / -1;
   justify-content: space-between;
   padding-top: 16px;
+}
+
+/* Finish: one set of transitions, and quieter supporting text. */
+.ds-btn,
+.site-nav a,
+.site-footer a,
+.tc-tabs button,
+.tc-rows button,
+.tc-sort button,
+.tc-row summary,
+.ds-section a {
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, text-decoration-color 0.15s;
+}
+
+.ds-btn-secondary:hover {
+  border-color: var(--text-faint);
+}
+
+.site-nav a {
+  font-weight: 500;
+}
+
+.nav-cta {
+  font-size: 0.875rem;
+  margin-left: 12px;
+  min-height: 40px;
+  padding: 0 16px;
+}
+
+.brand b {
+  letter-spacing: -0.01em;
+}
+
+.tc-panel > div {
+  padding: 24px;
+}
+
+.tc-detail h2 {
+  letter-spacing: -0.02em;
+  margin: 16px 0 8px;
+}
+
+.tc-detail h2 + p {
+  color: var(--text-muted);
+}
+
+.tc-detail .tc-pairs {
+  border-top: 1px solid var(--border);
+  margin: 20px 0 12px;
+  padding-top: 20px;
+}
+
+.tc-detail .tc-idea {
+  margin: 20px 0 16px;
+}
+
+.tc-detail .tc-track,
+.tc-bar .tc-track {
+  background: linear-gradient(color-mix(in srgb, var(--src) 9%, var(--bg)) 0 0) top / 100% 14px no-repeat;
+  border-radius: 3px;
+}
+
+.tc-repos .tc-track {
+  background-size: 100% 8px;
+}
+
+.ds-angles + .ds-source {
+  margin-top: 20px;
+}
+
+/* Inner pages: heading on the left, content in a readable column beside it. */
+@media (min-width: 1000px) {
+  .ds-section-split {
+    column-gap: 64px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+  }
+
+  .ds-section-split > * {
+    grid-column: 2;
+  }
+
+  .ds-section-split > h2 {
+    font-size: 1.625rem;
+    grid-column: 1;
+    grid-row: 1 / span 30;
+  }
+
+  .ds-section-split > .ds-method,
+  .ds-section-split > .ds-next,
+  .ds-section-split > .ds-channels {
+    margin-top: 0;
+  }
+
+  .ds-section-split > .ds-channels,
+  .ds-section-split > .ds-next {
+    padding-top: 24px;
+  }
 }
 
 @media (max-width: 800px) {
@@ -2410,7 +2494,7 @@ button.ds-btn {
 }
 
 @media (max-width: 640px) {
-  .ds-hero-dark {
+  .ds-hero-band {
     padding: 48px 16px 32px;
   }
 
@@ -2443,5 +2527,35 @@ button.ds-btn {
   .tc-signal {
     gap: 6px;
     grid-template-columns: repeat(3, 20px);
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-cta {
+    margin-left: 0;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+
+  .tc-panel > div {
+    padding: 16px;
+  }
+}
+
+/* No room for the button beside the menu; the hero and footer link there too. */
+@media (max-width: 374px) {
+  .nav-cta {
+    display: none;
+  }
+
+  .tc-tabs button {
+    font-size: 0.8125rem;
+    padding: 0 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
   }
 }

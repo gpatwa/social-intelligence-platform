@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
     requestHeaders.get("x-forwarded-proto") ??
     (host.startsWith("localhost") ? "http" : "https");
   const origin = `${protocol}://${host}`;
-  const socialImage = `${origin}/og-agent-stack.png`;
+  const socialImage = `${origin}/og/site.png`;
 
   const isCanonicalHost = host === new URL(canonicalOrigin).host;
 
@@ -58,7 +58,7 @@ export async function generateMetadata(): Promise<Metadata> {
           url: socialImage,
           width: 1200,
           height: 630,
-          alt: "Enterprise AI Builder Intelligence — from business outcome to governed agent stack",
+          alt: "Know what AI builders are talking about before you write",
         },
       ],
     },

@@ -9,7 +9,7 @@ components, don'ts); the content is our own and does not copy any company's desi
 The site is a data product's front page for marketers at AI and developer-tool companies
 (the MVP audience; the long-term audience is marketing teams in any industry). It should feel like opening a well-made analytics tool, not reading a
 marketing page: numbers first, every number dated and sourced, plain copy. It should also look
-like an established software company made it: one strong brand color, large confident headings,
+like an established software company made it: black, white and gray with color kept for data, large confident headings,
 generous space and a complete footer. The brand shows in the hero and the footer; the data stays plain.
 
 Three tests for every section:
@@ -37,32 +37,32 @@ Three tests for every section:
 
 ## Colors
 
-White page, ink text, one cobalt brand color, a separate chart palette. Light theme only for now.
+White, warm gray and ink, plus a separate chart palette. No blue and no brand color. Light theme only for now.
 
 ### Surface and text
 | Token | Hex | Use |
 |---|---|---|
 | `--page` | `#FFFFFF` | Page background |
-| `--band` | `#1F3FD6` | Cobalt hero on `/` and `/hot-topics`; text on it is white or `#E3E8FF` |
-| `--band-bar` | `#3455E6` | The hero bars, on `--band` only |
-| `--ink` | `#0D111A` | Footer and primary buttons |
+| `--band` | `#F2F2F0` | Light gray hero on `/` and `/hot-topics` |
+| `--band-bar` | `#E6E6E3` | The hero bars, on `--band` only |
+| `--ink` | `#121212` | Footer and primary buttons |
 | `--bg` | `#FFFFFF` | Header, cards and charts. Charts always sit on white |
-| `--bg-subtle` | `#F5F6F8` | Tinted section, table header, code, hover rows |
-| `--border` | `#E3E6EB` | All dividers, card and table borders |
-| `--border-strong` | `#C6CBD4` | Input borders, secondary buttons |
-| `--text` | `#0D111A` | Headings and body |
-| `--text-muted` | `#545D6B` | Secondary text, captions, axis labels |
-| `--text-faint` | `#7A828E` | Only for large text or disabled controls (3.9:1) |
+| `--bg-subtle` | `#F5F5F4` | Tinted section, table header, code, hover rows |
+| `--border` | `#E5E5E3` | All dividers, card and table borders |
+| `--border-strong` | `#C9C9C6` | Input borders, secondary buttons |
+| `--text` | `#121212` | Headings and body |
+| `--text-muted` | `#5C5C59` | Secondary text, captions, axis labels |
+| `--text-faint` | `#7D7D79` | Only for large text or disabled controls (3.9:1) |
 
 ### Accent
 | Token | Hex | Use |
 |---|---|---|
-| `--accent` | `#1F3FD6` | Links, focus ring, selected tab, the one highlighted series |
-| `--accent-hover` | `#1832B0` | Hover and pressed |
-| `--accent-subtle` | `#EEF1FE` | Selected row, idea box, status chip |
+| `--accent` | `#121212` | Links (underlined), focus ring, selected tab |
+| `--accent-hover` | `#3D3D3A` | Hover and pressed |
+| `--accent-subtle` | `#F2F2F0` | Selected row, idea box, status chip |
 
-Cobalt is the brand color: it fills the hero, and elsewhere marks things you can act on or the one
-series a chart is about. It is never used for headline text or for any other section background.
+The only color on a page belongs to a source or a status. Controls, links, the hero and the footer are
+white, gray or ink, so the charts stand out. The owner rejected a blue hero; do not bring one back.
 
 ### Semantic (status only)
 | Token | Hex | Use |
@@ -85,12 +85,12 @@ Status always pairs color with a word ("Healthy", "Stale"); color is never the o
 
 The four stay apart for color-blind readers. Orange is under 3:1 on white, so it always has a printed value
 beside it, and none of the four is used for text. The week before is the same color at 35%. A picked row or
-idea box is the source color at 7%. Blue stays for controls, links and "All".
+idea box is the source color at 4 to 5%. Ink stays for controls, links and "All".
 
 ## Typography
 
 ### Families
-- **Sans:** Schibsted Grotesk (400 to 700). All UI and prose. Share images still use IBM Plex Sans.
+- **Sans:** Schibsted Grotesk (400 to 700). All UI and prose. Share images use it too.
 - **Mono:** IBM Plex Mono (400). Only for code, IDs, SQL, file names and timestamps in
   tables. Never for headings, labels or decoration.
 - No serif, no italic display type.
@@ -117,8 +117,10 @@ idea box is the source color at 7%. Blue stays for controls, links and "All".
 - Container: 1200px max, 24px side padding (16px under 640px).
 - Grid: 12 columns, 24px gutter. KPI strips use 4 equal columns (2 on tablet, 1 on mobile).
 - Spacing scale (px): 4, 8, 12, 16, 24, 32, 48, 64, 96. Sections have 88px above and below (56px mobile).
-- Sections are separated by a 1px `--border` rule. Full-width color is kept for three places: the cobalt hero,
+- Sections are separated by a 1px `--border` rule. Full-width color is kept for three places: the gray hero,
   one `--bg-subtle` section on the home page, and the ink footer.
+- On `/how-it-works` and for the method on `/hot-topics`, the heading sits on the left and the content beside it
+  (`.ds-section-split`), stacked below 1000px.
 - Order on the home page: hero with a tab for each source, the top three topics as a chart and the picked
   topic beside them; then three content ideas, then how a topic makes the list. `/hot-topics` has the bigger picture: every topic against
   every source, then the whole GitHub list. Old briefs are an archive at `/brief`. Method, pipeline status,
@@ -133,9 +135,9 @@ idea box is the source color at 7%. Blue stays for controls, links and "All".
 
 ## Components
 
-### Hero (`.ds-hero-dark`, `app/hero-bars.tsx`)
-Cobalt, full width. Headline and one line on the left; the logo's rising bars, drawn large, on the right. The main chart
-sits in a white panel that hangs 180px below the cobalt. The bars are the only brand graphic on the site, show no data,
+### Hero (`.ds-hero-band`, `app/hero-bars.tsx`)
+Light gray, full width. Headline and one line on the left; the logo's rising bars, drawn large, on the right. The main chart
+sits in a white panel that hangs 180px below the gray. The bars are the only brand graphic on the site, show no data,
 are hidden from screen readers and are left out on phones.
 
 ### Footer
@@ -168,9 +170,9 @@ on small screens, first column sticky. Caption above the table says what and whe
 Every figure group ends with: source, date and, off the home page, the table or method. Small, muted, one line.
 
 ### Buttons and links
-- Primary: `--ink` fill (white fill on cobalt), white text, 44px tall, 8px radius.
+- Primary: `--ink` fill, white text, 44px tall, 8px radius.
 - Secondary: white fill, `--border-strong` border, `--text` label.
-- At most one primary button per section. Links are `--accent`, underline on hover.
+- At most one primary button per section. Links are `--accent` with a light underline that darkens on hover.
 - External links end with "↗" only when they leave the site.
 
 ### Status strip

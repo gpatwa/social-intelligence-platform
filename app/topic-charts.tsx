@@ -299,7 +299,7 @@ export function TopicMap({ topics }: { topics: HotTopic[] }) {
               >
                 <span className="tc-value">
                   {topic[key][0] || "–"}
-                  <small aria-hidden="true">{change(topic[key])}</small>
+                  <small aria-hidden="true">{change(topic[key]) || "\u00a0"}</small>
                 </span>
                 <span className="tc-meter" aria-hidden="true">
                   <i style={width(topic[key][0], largest(topics, key))} />

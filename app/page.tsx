@@ -27,17 +27,17 @@ export default function Home() {
     <>
       <SiteHeader page="home" />
       <main id="main" tabIndex={-1}>
-        <section className="ds-hero ds-hero-dark" id="top">
+        <section className="ds-hero ds-hero-band" id="top">
           <HeroBars />
           <h1>Know what AI builders are talking about before you write</h1>
           <p className="ds-lede">
             What is hot in AI, <strong>{`week of ${hotTopicsWeek}`}</strong>. Pick a source, then a topic.
           </p>
           <div className="ds-actions">
-            <a className="ds-btn ds-btn-invert" href={hotTopicsPath}>
+            <a className="ds-btn ds-btn-primary" href={hotTopicsPath}>
               Open the full list
             </a>
-            <a className="ds-btn ds-btn-ghost" href="/how-it-works">
+            <a className="ds-btn ds-btn-secondary" href="/how-it-works">
               How it works
             </a>
           </div>

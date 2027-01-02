@@ -13,8 +13,8 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "https://signals.koraiq.dev/how-it-works" },
-  openGraph: { type: "website", title, description, images: ["/og-agent-stack.png"] },
-  twitter: { card: "summary_large_image", title, description, images: ["/og-agent-stack.png"] },
+  openGraph: { type: "website", title, description, images: ["https://signals.koraiq.dev/og/site.png"] },
+  twitter: { card: "summary_large_image", title, description, images: ["https://signals.koraiq.dev/og/site.png"] },
 };
 
 const baQueryPackUrl =
@@ -147,7 +147,7 @@ export default function HowItWorks() {
           </p>
         </div>
 
-        <section className="ds-section" id="data" aria-labelledby="data-title">
+        <section className="ds-section ds-section-split" id="data" aria-labelledby="data-title">
           <h2 id="data-title">Where the numbers come from</h2>
           <p className="ds-caption">
             Hot topics start without topic search terms; <a href="/hot-topics#method">how that list is made</a>. Hot on
@@ -192,7 +192,7 @@ export default function HowItWorks() {
 
         <PipelineStatusPanel />
 
-        <section className="ds-section" id="decision" aria-labelledby="decision-title">
+        <section className="ds-section ds-section-split" id="decision" aria-labelledby="decision-title">
           <h2 id="decision-title">Decision steps</h2>
           <p className="ds-caption">
             Every recommendation carries its source evidence, product mapping,
@@ -215,7 +215,7 @@ export default function HowItWorks() {
           </ul>
         </section>
 
-        <section className="ds-section" id="serving" aria-labelledby="serving-title">
+        <section className="ds-section ds-section-split" id="serving" aria-labelledby="serving-title">
           <h2 id="serving-title">Analyst serving in Snowflake</h2>
           <p className="ds-caption">
             The pipeline publishes only validated Gold marts into a dedicated
@@ -238,7 +238,7 @@ export default function HowItWorks() {
           </div>
         </section>
 
-        <section className="ds-section" id="product" aria-labelledby="product-title">
+        <section className="ds-section ds-section-split" id="product" aria-labelledby="product-title">
           <h2 id="product-title">Product outputs</h2>
           <p className="ds-caption">What the platform produces from public conversation, and the control on each output.</p>
           <div className="ds-table-scroll">
@@ -264,7 +264,7 @@ export default function HowItWorks() {
           </div>
         </section>
 
-        <section className="ds-section" id="connectors" aria-labelledby="connectors-title">
+        <section className="ds-section ds-section-split" id="connectors" aria-labelledby="connectors-title">
           <h2 id="connectors-title">Connectors</h2>
           <p className="ds-caption">
             New sources must use approved APIs, durable checkpoints, request controls,
@@ -293,7 +293,7 @@ export default function HowItWorks() {
           </div>
         </section>
 
-        <section className="ds-section" id="architecture" aria-labelledby="architecture-title">
+        <section className="ds-section ds-section-split" id="architecture" aria-labelledby="architecture-title">
           <h2 id="architecture-title">Architecture</h2>
           <p className="ds-caption">
             Logical separation gives the platform security and ownership boundaries
@@ -311,7 +311,7 @@ export default function HowItWorks() {
           <p className="ds-source">Shared foundation: identity, governance, audit, observability.</p>
         </section>
 
-        <section className="ds-section" id="readiness" aria-labelledby="readiness-title">
+        <section className="ds-section ds-section-split" id="readiness" aria-labelledby="readiness-title">
           <h2 id="readiness-title">What is ready and what is deferred</h2>
           <div className="ds-columns">
             <article className="ds-card">
@@ -335,7 +335,7 @@ export default function HowItWorks() {
           </div>
         </section>
 
-        <section className="ds-section" id="pilot" aria-labelledby="pilot-title">
+        <section className="ds-section ds-section-split" id="pilot" aria-labelledby="pilot-title">
           <h2 id="pilot-title">Start with approved sources</h2>
           <p className="ds-caption">
             The path runs from external collection through Databricks analytics to

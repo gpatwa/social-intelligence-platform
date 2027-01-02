@@ -23,7 +23,7 @@ export default function HotTopics() {
     <>
       <SiteHeader page="hot-topics" />
       <main id="main" tabIndex={-1}>
-        <section className="ds-hero ds-hero-dark">
+        <section className="ds-hero ds-hero-band">
           <HeroBars />
           <h1>Hot topics in AI</h1>
           <p className="ds-lede">
@@ -49,7 +49,7 @@ export default function HotTopics() {
           </p>
         </section>
 
-        <section className="ds-section" id="method" aria-labelledby="method-title">
+        <section className="ds-section ds-section-split" id="method" aria-labelledby="method-title">
           <h2 id="method-title">How the list is made</h2>
           <ul className="ds-method">
             <li>
