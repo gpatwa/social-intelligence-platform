@@ -365,6 +365,18 @@ test("the deploy smoke test looks for text the home page really renders", async 
   assert.ok(html.includes(marker), marker);
 });
 
+test("the home page headline names the week the topics cover", async () => {
+  const { weekStart, weekEnd } = JSON.parse(
+    await readFile(new URL("../app/data/hot-topics.json", import.meta.url), "utf8"),
+  );
+  const html = await (await render()).text();
+  const week = html.match(/<p class="ds-lede">What is hot in AI, <strong>week of ([^<]+)<\/strong>/)?.[1];
+  assert.ok(week, "week shown by the headline");
+  // Day numbers and the year come from the data, so a new week needs no edit here.
+  const day = (date) => Number(date.slice(8));
+  assert.match(week, new RegExp(`^${day(weekStart)}\\D.*\\b${day(weekEnd)} \\w+ ${weekEnd.slice(0, 4)}$`));
+});
+
 test("content ideas say how they were made", async () => {
   const html = await (await render()).text();
   assert.match(html, /Drafted with AI from this week’s topics, and not tested/);
